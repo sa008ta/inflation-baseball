@@ -1,0 +1,2828 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>インフレベースボール</title>
+<meta property="og:title" content="インフレベースボール">
+<meta property="og:description" content="一球勝負。ミートカーソルを合わせて打つとボールがゲートで増える。何点決められるか勝負。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sa008ta.github.io/inflation-baseball/">
+<meta property="og:image" content="https://sa008ta.github.io/inflation-baseball/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  input, textarea { user-select:text; -webkit-user-select:text; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#7fb2e0; font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; touch-action:none; overscroll-behavior:none; }
+  #gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #tapLayer { position:fixed; inset:0; z-index:5; }
+  .panel { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:20; background:rgba(8,18,38,0.45); }
+  .card { background:#fdfdff; border-radius:20px; padding:22px 22px 18px; width:min(92vw,380px); max-height:92vh; overflow-y:auto; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,0.35); border:3px solid #1e3a8a; }
+  .card h1 { font-size:25px; color:#1e3a8a; letter-spacing:0; white-space:nowrap; }
+  .card h1 .big { font-size:29px; }
+  .sub { color:#5a6b8a; font-size:13px; margin:4px 0 12px; }
+  .nameRow { margin:10px 0; }
+  .nameRow input { font-size:17px; padding:8px 10px; border:2px solid #a5b8e0; border-radius:10px; width:75%; text-align:center; font-family:inherit; }
+  .btn { display:block; width:100%; margin:9px 0; padding:13px; font-size:18px; font-weight:900; border:none; border-radius:999px; cursor:pointer; font-family:inherit; }
+  .btn.main { background:#2563eb; color:#fff; box-shadow:0 4px 0 #1e3a8a; }
+  .btn.sub2 { background:#e8eefc; color:#1e3a8a; box-shadow:0 4px 0 #b9c8ec; }
+  .btn.share { background:#14171a; color:#fff; box-shadow:0 4px 0 #000; }
+  .bestLine { color:#8a6d1a; font-weight:900; font-size:14px; min-height:20px; }
+  #rankList { text-align:left; font-size:14px; margin-top:6px; }
+  #rankList .rrow { display:flex; justify-content:space-between; padding:3px 8px; border-bottom:1px dashed #cfdaf3; }
+  #rankList .rrow.me { background:#fff3b0; border-radius:6px; font-weight:900; }
+  .hidden { display:none !important; }
+  #hud { position:fixed; top:calc(56px + env(safe-area-inset-top)); left:10px; z-index:10; pointer-events:none; display:none; }
+  #hud.on { display:block; }
+  .hudBox { background:rgba(255,255,255,0.9); border-radius:12px; padding:6px 12px; margin-bottom:6px; font-weight:900; color:#16295c; font-size:15px; box-shadow:0 2px 8px rgba(0,0,0,0.2); }
+  .hudBox .num { color:#c62828; font-size:19px; }
+  @keyframes hudBump { 0% { transform:scale(1); } 30% { transform:scale(1.22); } 100% { transform:scale(1); } }
+  .hudBox.bump { animation:hudBump 0.45s ease-out; }
+  .hudBox .dots { color:#c62828; letter-spacing:2px; }
+  .hudBox .dots .off { color:#b9c4da; }
+  #pitchChip { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:10; display:none; background:rgba(16,30,64,0.88); color:#fff; border-radius:999px; padding:7px 16px; font-weight:900; font-size:15px; box-shadow:0 2px 8px rgba(0,0,0,0.25); white-space:nowrap; }
+  #pitchChip.on { display:block; }
+  #pitchChip .km { color:#ffd94d; }
+  #quitBtn { position:fixed; top:calc(56px + env(safe-area-inset-top)); right:10px; z-index:30; display:none; background:rgba(16,30,64,0.88); color:#fff; border:none; border-radius:999px; padding:7px 14px; font-size:13px; font-weight:700; font-family:inherit; cursor:pointer; }
+  #quitBtn.on { display:block; }
+  #stadiumBtn { position:fixed; top:calc(96px + env(safe-area-inset-top)); right:10px; z-index:30; display:none; background:rgba(16,30,64,0.88); color:#fff; border:none; border-radius:999px; padding:7px 14px; font-size:13px; font-weight:700; font-family:inherit; cursor:pointer; }
+  #stadiumBtn.on { display:block; }
+  #viewHint { position:fixed; bottom:calc(20px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); z-index:10; display:none; background:rgba(16,30,64,0.75); color:#fff; border-radius:999px; padding:7px 16px; font-weight:700; font-size:14px; pointer-events:none; white-space:nowrap; }
+  #viewHint.on { display:block; }
+  #pop { position:fixed; left:50%; top:30%; transform:translate(-50%,-50%) scale(0.6); z-index:15; font-weight:900; font-size:44px; color:#fff; text-shadow:0 3px 0 #1e3a8a, 0 6px 18px rgba(0,0,0,0.45); opacity:0; pointer-events:none; white-space:nowrap; }
+  #pop.show { animation:popA 1.15s ease-out forwards; }
+  #pop.red { color:#ff5252; }
+  @keyframes popA { 0% { opacity:0; transform:translate(-50%,-50%) scale(0.5); } 14% { opacity:1; transform:translate(-50%,-50%) scale(1.12); } 26% { transform:translate(-50%,-50%) scale(1.0); } 78% { opacity:1; } 100% { opacity:0; transform:translate(-50%,-56%) scale(1.0); } }
+  #subPop { position:fixed; left:50%; top:calc(30% + 52px); transform:translateX(-50%); z-index:15; font-weight:900; font-size:21px; color:#ffd94d; text-shadow:0 2px 6px rgba(0,0,0,0.6); opacity:0; pointer-events:none; white-space:nowrap; }
+  #subPop.show { animation:subA 1.4s ease-out forwards; }
+  @keyframes subA { 0% { opacity:0; } 15% { opacity:1; } 80% { opacity:1; } 100% { opacity:0; } }
+  #resTitle { font-size:19px; font-weight:900; color:#16295c; min-height:24px; }
+  #resScore { font-size:56px; font-weight:900; color:#c62828; line-height:1.15; }
+  .rrow2 { display:flex; justify-content:space-between; padding:5px 10px; border-bottom:1px dashed #cfdaf3; font-size:15px; font-weight:700; color:#33415e; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="tapLayer"></div>
+
+<div id="hud">
+  <div class="hudBox">得点 <span class="num" id="hudPts">0</span>点</div>
+  <div class="hudBox" id="hudBasesBox">塁打 <span class="num" id="hudBases">0</span></div>
+  <div class="hudBox hidden" id="hudBallsBox">ボール <span class="num" id="hudBalls">1</span>個</div>
+</div>
+<div id="pitchChip"></div>
+<button id="quitBtn">タイトルへ</button>
+<button id="stadiumBtn">球場を見る</button>
+<div id="viewHint">タップでバッター目線に戻る</div>
+<div id="pop"></div>
+<div id="subPop"></div>
+
+<div class="panel" id="titleScr">
+  <div class="card">
+    <h1>⚾ <span class="big">インフレ</span>ベースボール</h1>
+    <div class="sub">タップでカーソルを合わせて、はなして打つ</div>
+    <div class="nameRow"><input id="nameIn" maxlength="10" placeholder="名前"></div>
+    <div class="bestLine" id="bestLine"></div>
+    <button class="btn main" id="startBtn">スタート</button>
+    <button class="btn sub2" id="rankBtn">ランキング</button>
+    <div id="rankList" class="hidden"></div>
+  </div>
+</div>
+
+<div class="panel hidden" id="resultScr">
+  <div class="card">
+    <div id="resTitle"></div>
+    <div id="resScore">0点</div>
+    <div id="resRows"></div>
+    <button class="btn main" id="retryBtn">もう一回</button>
+    <button class="btn share" id="shareBtn">共有</button>
+    <button class="btn sub2" id="toTitleBtn">タイトルへ</button>
+  </div>
+</div>
+
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rand = (a, b) => a + Math.random() * (b - a);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => t * t * (3 - 2 * t);
+
+/* ---------- storage (always via try/catch) ---------- */
+function storeGetS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function storeSetS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function storeGetN(k, d) { const v = storeGetS(k); const n = v === null ? NaN : parseFloat(v); return isNaN(n) ? d : n; }
+function playerId() {
+  let id = storeGetS('bb_pid');
+  if (!id) { id = 'p' + Math.random().toString(36).slice(2, 10); storeSetS('bb_pid', id); }
+  return id;
+}
+
+/* ---------- NG word filter (from ball/index.html) ---------- */
+const NG_WORDS = [
+  'ちんこ', 'チンコ', 'ちんぽ', 'チンポ', 'ちんちん', 'チンチン', 'ちんかす', 'まんこ', 'マンコ', 'おまんこ', 'まんかす',
+  'きんたま', 'キンタマ', '金玉', 'たまきん', 'くりとりす', 'クリトリス', '陰核', 'いんかく',
+  'ペニス', 'ぺにす', '陰茎', 'いんけい', '膣', '肛門', 'こうもん', 'アナル', 'あなる',
+  'セックス', 'せっくす', 'エロ', 'えろ', 'オナニー', 'おなにー', '自慰', '射精', 'しゃせい', '精液', 'せいえき', '精子',
+  'フェラ', 'ふぇら', 'パイズリ', 'ぱいずり', '手コキ', 'てこき', '中出し', 'なかだし', '潮吹き', 'しおふき',
+  '勃起', 'ぼっき', '淫乱', 'いんらん', '淫', '変態', 'へんたい', '痴漢', 'ちかん', 'レイプ', 'れいぷ', '強姦', 'ごうかん',
+  'ロリ', 'ろり', 'ショタ', 'しょた', 'ふたなり', '風俗', 'ふうぞく', 'ソープランド', 'そーぷ', '愛液', 'あいえき',
+  '巨乳', 'きょにゅう', 'おっぱい', 'オッパイ', '乳首', 'ちくび', '処女', 'しょじょ', '童貞', 'どうてい',
+  'ヤリマン', 'やりまん', 'ビッチ', 'びっち', '売春', 'ばいしゅん', '援交', 'えんこう', 'パパ活', 'ぱぱかつ',
+  'うんこ', 'ウンコ', 'くそったれ', 'クソッタレ', '死ね', 'しね',
+  'fuck', 'shit', 'dick', 'cock', 'pussy', 'bitch', 'porn', 'sex', 'anal', 'cum', 'tits', 'boobs', 'penis', 'vagina', 'hentai', 'whore', 'slut', 'nigger'
+];
+function ngNorm(s) {
+  return (s || '').toLowerCase()
+    .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    .replace(/[\s　・._\-ー]/g, '');
+}
+const NG_NORM = NG_WORDS.map(ngNorm);
+function hasNG(s) { const n = ngNorm(s); return NG_NORM.some(w => w && n.includes(w)); }
+function cleanName(s, fallback) {
+  s = (s || '').trim();
+  if (!s || !hasNG(s)) return s;
+  let out = s;
+  for (const w of NG_WORDS) out = out.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '＊'.repeat(Math.max(2, w.length)));
+  return hasNG(out) ? fallback : out;
+}
+const sanitizeName = cleanName;
+
+/* ---------- ranking (Supabase) ---------- */
+const SB_URL = 'https://nxgrnpacdfvjmjkdevyp.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im54Z3JucGFjZGZ2am1qa2RldnlwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyNDQ4OTksImV4cCI6MjExMTgyMDg5OX0._LknOqCYTJqqvtnSyjoL2l04yoSg1w3GHyh-wbYRDtk';
+const SB_GAME = 'baseball';
+function sbSubmit(game, name, score) {
+  try {
+    fetch(SB_URL + '/rest/v1/rpc/submit_score', { method: 'POST', keepalive: true, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_game: game, p_pid: playerId(), p_name: name, p_score: score }) }).catch(() => {});
+  } catch (e) {}
+}
+function submitScore(name, score) {
+  sbSubmit(SB_GAME, name, score);
+  storeSetS('bb_sub', String(score));
+}
+// "home-run hitters" are counted under their own game key, the
+// golf_hio way — but by the user's definition only a SOLO home run
+// counts: the ball never multiplied (no gate pass, peak === 1) and
+// that one ball itself cleared the fence. A multiplied at-bat never
+// counts, even if a spawned ball goes over. That is exactly the v14
+// isSoloHR() condition. The count lives under a separate key because
+// the main 'baseball' score cannot encode it (four singles and a
+// solo HR produce the same value). submit_score keeps one row per
+// pid, so sending again on a later solo-HR game changes nothing.
+let hrPlayers = null; // null = count not fetched (or fetch failed): the line stays hidden, never faked as 0
+function submitHr(name) {
+  sbSubmit('baseball_hr', name, 1);
+}
+let myDbScore = null;
+async function fetchRanking() {
+  try {
+    const h = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
+    const top = await (await fetch(SB_URL + '/rest/v1/scores?game=eq.' + SB_GAME + '&select=name,score,pid&order=score.desc&limit=20', { headers: h })).json();
+    const mine = await (await fetch(SB_URL + '/rest/v1/scores?game=eq.' + SB_GAME + '&pid=eq.' + encodeURIComponent(playerId()) + '&select=score', { headers: h })).json();
+    myDbScore = (mine && mine.length) ? Number(mine[0].score) : null;
+    try {
+      const hr = await fetch(SB_URL + '/rest/v1/scores?game=eq.baseball_hr&select=pid', { method: 'HEAD', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, Prefer: 'count=exact' } });
+      const tot = parseInt(((hr.headers.get('content-range') || '').split('/')[1] || ''), 10);
+      if (!isNaN(tot)) hrPlayers = tot;
+    } catch (e) {}
+    return (top || []).map(r => ({ name: r.name, score: Number(r.score), pid: r.pid }));
+  } catch (e) { return []; }
+}
+
+/* ---------- audio ---------- */
+let AC = null;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+let sfxGate = {};
+function beep(freq, dur, type, vol, when, slideTo) {
+  const a = ac(); if (!a) return;
+  const t = a.currentTime + (when || 0);
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol || 0.15, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function noiseBurst(dur, vol, freq) {
+  const a = ac(); if (!a) return;
+  const len = Math.floor(a.sampleRate * dur);
+  const buf = a.createBuffer(1, len, a.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = a.createBufferSource(); src.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 1200;
+  const g = a.createGain(); g.gain.value = vol || 0.2;
+  src.connect(f); f.connect(g); g.connect(a.destination); src.start();
+}
+function gateSfx(key, ms) { const n = performance.now(); if (sfxGate[key] && n - sfxGate[key] < ms) return false; sfxGate[key] = n; return true; }
+const sfx = {
+  ui() { beep(660, 0.07, 'triangle', 0.12); },
+  crack() { noiseBurst(0.09, 0.5, 900); beep(180, 0.08, 'square', 0.18, 0, 60); },
+  whiff() { noiseBurst(0.16, 0.12, 2400); },
+  pop() { if (gateSfx('pop', 130)) beep(1180, 0.06, 'triangle', 0.1); },
+  out() { beep(220, 0.22, 'sawtooth', 0.12, 0, 140); },
+  hr() { [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.16, 'triangle', 0.14, i * 0.09)); },
+  hit() { beep(880, 0.09, 'triangle', 0.12); beep(1174, 0.1, 'triangle', 0.1, 0.07); },
+};
+
+
+/* ---------- three setup ---------- */
+const BALL_R = 0.14;
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x7fb2e0);
+scene.fog = new THREE.Fog(0x9fc4e8, 160, 340);
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 600);
+camera.position.set(0, 2.05, 5.9);
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.5);
+sun.position.set(40, 70, 30);
+scene.add(sun);
+const hemi = new THREE.HemisphereLight(0xbdd8ff, 0x3d6b35, 0.5);
+scene.add(hemi);
+
+function mat(color, rough) { return new THREE.MeshLambertMaterial({ color }); }
+function box(w, h, d, color) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color)); return m; }
+function cyl(rt, rb, h, color, seg) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 10), mat(color)); return m; }
+function sph(r, color, w, h) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, w || 12, h || 10), mat(color)); return m; }
+function blobShadow(r) {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.02; return m;
+}
+
+/* ---------- field geometry ---------- */
+// direction angle: 0 = center field (-z), + = right field (+x side). degrees.
+function fenceDist(deg) {
+  const a = Math.abs(deg);
+  if (a >= 45) return 97;
+  if (a <= 22.5) return lerp(121, 112, a / 22.5);
+  return lerp(112, 97, (a - 22.5) / 22.5);
+}
+function dirDegOf(x, z) { return Math.atan2(x, -z) * 180 / Math.PI; }
+
+const field = new THREE.Group(); scene.add(field);
+{ // base grass (whole ground incl. foul territory)
+  const g = new THREE.Mesh(new THREE.CircleGeometry(190, 48), mat(0x3a7a2e));
+  g.rotation.x = -Math.PI / 2; g.position.y = -0.02; field.add(g);
+}
+{ // outfield mowing stripes (fan wedges, alternating greens)
+  for (let i = 0; i < 10; i++) {
+    const a0 = (-50 + i * 10) * Math.PI / 180, a1 = (-40 + i * 10) * Math.PI / 180;
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    const R = 132, seg = 6;
+    for (let s = 0; s <= seg; s++) {
+      const a = a0 + (a1 - a0) * s / seg;
+      shape.lineTo(Math.sin(a) * R, -Math.cos(a) * R);
+    }
+    shape.lineTo(0, 0);
+    const geo = new THREE.ShapeGeometry(shape);
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: i % 2 ? 0x478c36 : 0x529a3e, side: THREE.DoubleSide }));
+    // ShapeGeometry lies in XY; rotation.x=+90deg maps (x,y,0)->(x,0,y), and our
+    // shape y=-cos(a) is the outfield (-z) direction, x=sin(a) stays x. Correct side.
+    m.rotation.x = Math.PI / 2;
+    m.position.y = 0.0;
+    field.add(m);
+  }
+}
+let DIMREFS = null; // key field objects, for the in-engine scale audit
+{ // infield grass + dirt diamond + mound + home circle
+  const ig = new THREE.Mesh(new THREE.CircleGeometry(30, 32), mat(0x55a844));
+  ig.rotation.x = -Math.PI / 2; ig.position.set(0, 0.012, -14); field.add(ig);
+  const dirt = mat(0xc2a06b);
+  const dia = new THREE.Shape();
+  dia.moveTo(0, 0); dia.lineTo(19.4, -19.4); dia.lineTo(0, -38.8); dia.lineTo(-19.4, -19.4); dia.closePath();
+  const dm = new THREE.Mesh(new THREE.ShapeGeometry(dia), new THREE.MeshLambertMaterial({ color: 0xc2a06b, side: THREE.DoubleSide }));
+  dm.rotation.x = Math.PI / 2; dm.position.y = 0.03; field.add(dm);
+  const hc = new THREE.Mesh(new THREE.CircleGeometry(2.4, 20), dirt);
+  hc.rotation.x = -Math.PI / 2; hc.position.set(0, 0.035, 0); field.add(hc);
+  const mound = cyl(2.7, 3.1, 0.25, 0xc2a06b, 20); mound.position.set(0, 0.125, -18.44); field.add(mound);
+  const rubber = box(0.61, 0.04, 0.15, 0xffffff); rubber.position.set(0, 0.27, -18.44); field.add(rubber);
+  const plate = box(0.44, 0.03, 0.44, 0xffffff); plate.position.set(0, 0.05, 0); field.add(plate);
+  const baseMeshes = [];
+  for (const [bx, bz] of [[19.4, -19.4], [0, -38.8], [-19.4, -19.4]]) {
+    const b = box(0.38, 0.06, 0.38, 0xffffff); b.position.set(bx, 0.05, bz); field.add(b); baseMeshes.push(b);
+  }
+  // batter's boxes at real size (1.83 long x 1.22 wide, inner edge 0.15
+  // from the plate edge, extending equally in front of and behind the
+  // centre of the plate), drawn as chalk line frames
+  const chalk = mat(0xffffff);
+  for (const s of [-1, 1]) {
+    const cxB = s * (0.22 + 0.15 + 0.61), wB = 1.22, lB = 1.83, t = 0.05;
+    const mk = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), chalk); m.position.set(x, 0.045, z); field.add(m); };
+    mk(wB, t, cxB, -lB / 2); mk(wB, t, cxB, lB / 2);
+    mk(t, lB, cxB - s * (wB / 2 - t / 2), 0); mk(t, lB, cxB + s * (wB / 2 - t / 2), 0);
+  }
+  /* ---- v11: the rest of the rulebook ground lines. Every line is the
+     same thin chalk strip as the batter's boxes — a line drawn ON the
+     ground, never a floating board or marker. Coordinates: a foul line
+     is the ray at dirDeg +/-45 from home; ptAt(side, r, off) is the
+     point r metres along that ray and off metres into foul ground. ---- */
+  const FT = 0.3048;
+  const lineSeg = (x1, z1, x2, z2, w) => {
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, len), chalk);
+    m.position.set((x1 + x2) / 2, 0.045, (z1 + z2) / 2);
+    m.rotation.y = Math.atan2(x2 - x1, z2 - z1);
+    field.add(m);
+  };
+  const ptAt = (s, r, off) => [s * Math.SQRT1_2 * (r + off), Math.SQRT1_2 * (off - r)];
+  // foul lines: from the plate, through first/third base, to the foul
+  // poles (the fence front face at the 45-degree ends)
+  for (const s of [-1, 1]) {
+    const [ax, az] = ptAt(s, 0.25, 0), [bx, bz] = ptAt(s, 96.75, 0);
+    lineSeg(ax, az, bx, bz, 0.10);
+  }
+  // catcher's box: 43in (1.09m) wide, centred on the plate, its back
+  // line 8ft (2.44m) behind the rear point of the plate
+  {
+    const hw = 43 * 0.0254 / 2, z0 = 0.22, z1 = 0.22 + 8 * FT, t = 0.05;
+    lineSeg(-hw, z0, -hw, z1, t); lineSeg(hw, z0, hw, z1, t);
+    lineSeg(-hw, z1, hw, z1, t); lineSeg(-hw, z0, hw, z0, t);
+  }
+  // running lane (first-base side only): 3ft wide on the foul side of
+  // the foul line over the last 45ft to first base, with the start tick
+  // at the halfway point
+  {
+    const r0 = 27.43 - 45 * FT, r1 = 27.43, w = 3 * FT;
+    const [ax, az] = ptAt(1, r0, w), [bx, bz] = ptAt(1, r1, w), [cx, cz] = ptAt(1, r0, 0);
+    lineSeg(ax, az, bx, bz, 0.08);
+    lineSeg(cx, cz, ax, az, 0.08);
+  }
+  // coach's boxes: the 20ft line sits 15ft outside each foul line with
+  // its far end level with the base (90ft from home), and 10ft end
+  // ticks run from it toward the foul line (the rulebook's U shape)
+  for (const s of [-1, 1]) {
+    const off = 15 * FT, rEnd = 27.43, rStart = rEnd - 20 * FT, tick = 10 * FT;
+    const [ax, az] = ptAt(s, rStart, off), [bx, bz] = ptAt(s, rEnd, off);
+    const [cx, cz] = ptAt(s, rStart, off - tick), [dx, dz] = ptAt(s, rEnd, off - tick);
+    lineSeg(ax, az, bx, bz, 0.08);
+    lineSeg(ax, az, cx, cz, 0.08); lineSeg(bx, bz, dx, dz, 0.08);
+  }
+  DIMREFS = { plate, bases: baseMeshes, mound, rubber };
+}
+{ // outfield fence (v7): ONE continuous swept wall. The old build stacked
+  // a separate box every 3 degrees and every joint read as a separate
+  // green panel with a gap. Same sweep as the grandstand: one profile
+  // (front face -> yellow top band -> back face) run along fenceDist in
+  // fine steps as a single geometry — no joints, no gaps.
+  const prof = []; // [radial offset from the fence line, height, colour]
+  const GREEN = 0x14532d, RAIL = 0xffd94d;
+  prof.push([-0.25, 0, GREEN], [-0.25, 3.3, GREEN], [-0.25, 3.3, RAIL], [-0.25, 3.52, RAIL],
+            [0.25, 3.52, RAIL], [0.25, 3.3, RAIL], [0.25, 3.3, GREEN], [0.25, 0, GREEN]);
+  const fpos = [], fcol = [];
+  const cTmp = new THREE.Color();
+  const vAt = (aDeg, d, y) => {
+    const a = aDeg * Math.PI / 180, r = fenceDist(aDeg) + d;
+    return [Math.sin(a) * r, y, -Math.cos(a) * r];
+  };
+  const tri = (p1, p2, p3, cHex) => {
+    cTmp.setHex(cHex);
+    for (const p of [p1, p2, p3]) { fpos.push(p[0], p[1], p[2]); fcol.push(cTmp.r, cTmp.g, cTmp.b); }
+  };
+  for (let a = -45; a < 45; a += 0.75) {
+    const a2 = Math.min(a + 0.75, 45);
+    for (let i = 0; i < prof.length - 1; i++) {
+      const [d1, y1, c1] = prof[i], [d2, y2] = prof[i + 1];
+      const p1 = vAt(a, d1, y1), p2 = vAt(a2, d1, y1), p3 = vAt(a, d2, y2), p4 = vAt(a2, d2, y2);
+      tri(p1, p2, p3, c1); tri(p3, p2, p4, c1);
+    }
+  }
+  for (const aEnd of [-45, 45]) { // end caps at the foul poles
+    const ctr = vAt(aEnd, 0, 0);
+    for (let i = 1; i < prof.length - 1; i++) {
+      tri(ctr, vAt(aEnd, prof[i][0], prof[i][1]), vAt(aEnd, prof[i + 1][0], prof[i + 1][1]), GREEN);
+    }
+  }
+  const fg = new THREE.BufferGeometry();
+  fg.setAttribute('position', new THREE.Float32BufferAttribute(fpos, 3));
+  fg.setAttribute('color', new THREE.Float32BufferAttribute(fcol, 3));
+  fg.computeVertexNormals();
+  const fenceMesh = new THREE.Mesh(fg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  field.add(fenceMesh);
+  if (DIMREFS) DIMREFS.fence = fenceMesh;
+  for (const s of [-1, 1]) {
+    const px = s * Math.sin(Math.PI / 4) * 97, pz = -Math.cos(Math.PI / 4) * 97;
+    const pole = cyl(0.12, 0.12, 13, 0xffd94d, 8); pole.position.set(px, 6.5, pz); field.add(pole);
+  }
+}
+let drawBoardPitch = null; // assigned by the scoreboard build below (v8)
+/* stands profile — ONE definition shared by the grandstand mesh (below)
+   and by the ball/stands collision (standsSurfaceY), so what you see is
+   exactly what the ball lands on. */
+const TIER_N = 6, TIER_DEPTH = 3.0, TIER_RISE = 1.25, TIER_Y0 = 5.2;
+const STAND_DEG = 58; // grandstand spans +/-58 degrees of the outfield arc
+// the building is built BIG and its front wall stands flush behind the
+// fence (0.35m — less than a ball's diameter, so there is no slot to fall
+// into): fence -> base wall -> tiers read as ONE structure, and the wide
+// feel comes from the building's size and the flight camera's FOV, not
+// from an empty gap. Fence distances stay the real 97/121m.
+const tierBaseR = aDeg => fenceDist(clamp(aDeg, -45, 45)) + 0.35;
+// Height of the tier surface under (x, z) as a step function of the radial
+// distance: front wall base -> tread t -> ... (flat treads; the seat rows
+// are painted colour, not raised geometry, so nothing reads as plates)
+// Returns -1 when the point is not over the grandstand footprint.
+function standsSurfaceY(x, z) {
+  const aDeg = dirDegOf(x, z);
+  if (Math.abs(aDeg) > STAND_DEG) return -1;
+  const d = Math.hypot(x, z) - tierBaseR(aDeg);
+  if (d < 0 || d >= TIER_N * TIER_DEPTH) return -1;
+  const t = Math.floor(d / TIER_DEPTH);
+  return TIER_Y0 + t * TIER_RISE;
+}
+{ // stands (v7 rebuild): ONE continuous grandstand. The v6 build stacked a
+  // separate box every 3 degrees; each box had its own radius/rotation, so
+  // along the arc the tiers kinked and gapped at every joint and read as
+  // floating slabs from the flight camera. Now a single stepped
+  // cross-section (front wall -> tread/riser x6 -> back wall down to the
+  // ground) is swept along the outfield arc in fine steps as ONE
+  // BufferGeometry: every section has the identical tier profile, there
+  // are no joints to misalign, and the base sits on the ground all the
+  // way around. End caps close both sides.
+  // ONE carved concrete mass: treads and risers share a single concrete
+  // colour so no tier reads as a separate plate, the seat rows are a
+  // PAINTED strip on each flat tread (zero height — no slab edge, no
+  // shadow groove), and both walls are the same concrete family.
+  const CONC = 0x8f9aab, WALLC = 0x7d8798, SEATC = 0x2e4a62;
+  const prof = []; // [radial offset from tierBaseR, height, colour]
+  const pp = (d, y, c) => prof.push([d, y, c]);
+  pp(0, 0, WALLC); // front wall, bottom
+  pp(0, TIER_Y0, CONC); // front wall top = tier 0 tread start
+  for (let t = 0; t < TIER_N; t++) {
+    const y = TIER_Y0 + t * TIER_RISE, d0 = t * TIER_DEPTH;
+    pp(d0 + 0.55, y, CONC); // tread front (concrete)
+    pp(d0 + 0.55, y, SEATC); // seat strip starts — same height, colour only
+    pp(d0 + 2.45, y, SEATC); // seat strip ends
+    pp(d0 + 2.45, y, CONC);
+    pp(d0 + TIER_DEPTH, y, CONC); // tread end
+    if (t < TIER_N - 1) pp(d0 + TIER_DEPTH, y + TIER_RISE, CONC); // riser, same concrete
+  }
+  pp(TIER_N * TIER_DEPTH, 0, WALLC); // back wall down to the ground
+  const spos = [], scol = [];
+  const cTmp = new THREE.Color();
+  const vAt = (aDeg, d, y) => {
+    const a = aDeg * Math.PI / 180, r = tierBaseR(aDeg) + d;
+    return [Math.sin(a) * r, y, -Math.cos(a) * r];
+  };
+  const tri = (p1, p2, p3, cHex) => {
+    cTmp.setHex(cHex);
+    for (const p of [p1, p2, p3]) { spos.push(p[0], p[1], p[2]); scol.push(cTmp.r, cTmp.g, cTmp.b); }
+  };
+  const ASTEP = 0.75;
+  for (let a = -STAND_DEG; a < STAND_DEG; a += ASTEP) {
+    const a2 = Math.min(a + ASTEP, STAND_DEG);
+    for (let i = 0; i < prof.length - 1; i++) {
+      const [d1, y1, c1] = prof[i], [d2, y2] = prof[i + 1];
+      const p1 = vAt(a, d1, y1), p2 = vAt(a2, d1, y1), p3 = vAt(a, d2, y2), p4 = vAt(a2, d2, y2);
+      tri(p1, p2, p3, c1); tri(p3, p2, p4, c1);
+    }
+  }
+  for (const aEnd of [-STAND_DEG, STAND_DEG]) { // end caps (fan over the profile)
+    const ctr = vAt(aEnd, 0, 0);
+    for (let i = 1; i < prof.length - 1; i++) {
+      tri(ctr, vAt(aEnd, prof[i][0], prof[i][1]), vAt(aEnd, prof[i + 1][0], prof[i + 1][1]), 0x78839a);
+    }
+  }
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.Float32BufferAttribute(spos, 3));
+  sg.setAttribute('color', new THREE.Float32BufferAttribute(scol, 3));
+  sg.computeVertexNormals(); // non-indexed -> flat facets, crisp steps
+  field.add(new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  // crowd = FLAT confetti dots lying ON the seat strips (v13). The v7-v12
+  // crowd was squashed spheres perched 0.16m above the bench on a regular
+  // grid — a shaded round lump at head height on every seat, in even rows:
+  // it read as rows of HEADS again (user: スタンドの人がきもすぎる; the
+  // humanoid crowd was already abolished once for the same reason). Now
+  // each spectator is a flat circle lying in the tread plane — zero height,
+  // no silhouette, no verticality at all — scattered with real jitter in
+  // angle, depth and size, in a muted clothing palette with the skin-tone
+  // beiges removed. Abstract colour grains, like confetti on the seats.
+  const crowdGeo = new THREE.CircleGeometry(0.19, 10);
+  const crowd = new THREE.InstancedMesh(crowdGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), 9000);
+  crowd.frustumCulled = false;
+  const dummy = new THREE.Object3D(); const col = new THREE.Color();
+  const palette = [0xd8d3c8, 0xe3e0d8, 0xb9c0c7, 0x8a919c, 0x53626e, 0x3c4b63, 0x6b7f94,
+    0x2f3336, 0x44554a, 0x8c3a34, 0x7a4a3a, 0xa89a7c, 0x715860, 0x5d6d7e, 0x4a6741];
+  let ci = 0;
+  for (let t = 0; t < TIER_N; t++) {
+    const seatY = TIER_Y0 + t * TIER_RISE;
+    for (const rowOff of [0.85, 1.6, 2.35]) {
+      for (let aDeg = -56; aDeg <= 56; aDeg += 0.26) {
+        if (Math.random() < 0.06) continue; // a few empty seats
+        const a = (aDeg + rand(-0.11, 0.11)) * Math.PI / 180;
+        const r = tierBaseR(aDeg) + t * TIER_DEPTH + rowOff + rand(-0.30, 0.30);
+        dummy.position.set(Math.sin(a) * r, seatY + 0.03, -Math.cos(a) * r);
+        const s = rand(0.7, 1.35);
+        dummy.scale.set(s, s, s);
+        dummy.rotation.set(-Math.PI / 2, 0, 0); // lie flat in the tread plane
+        dummy.updateMatrix();
+        if (ci < 9000) {
+          crowd.setMatrixAt(ci, dummy.matrix);
+          col.setHex(palette[Math.floor(rand(0, palette.length))]).offsetHSL(rand(-0.01, 0.01), rand(-0.02, 0.02), rand(-0.02, 0.02)); // v16: tighter per-dot jitter — at overview distance each dot is sub-pixel, and a wide lightness spread is what sparkles/crawls under any camera motion (palette itself unchanged)
+          crowd.setColorAt(ci, col);
+          ci++;
+        }
+      }
+    }
+  }
+  crowd.count = ci;
+  field.add(crowd);
+  // scoreboard beyond center field (v8): NO game-title sign — like a real
+  // stadium board it shows the pitch readout (type + speed) once the pitch
+  // has crossed the plate. Idle it is a plain dark LED panel.
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 384;
+  const cx2 = cv.getContext('2d');
+  const boardTex = new THREE.CanvasTexture(cv);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(22, 8.25, 0.6), new THREE.MeshBasicMaterial({ map: boardTex }));
+  const boardR = tierBaseR(0) + TIER_N * TIER_DEPTH + 3; // just behind the grandstand
+  board.position.set(0, 15.5, -boardR); field.add(board);
+  drawBoardIdle();
+  function drawBoardIdle() {
+    cx2.fillStyle = '#0a1428'; cx2.fillRect(0, 0, 1024, 384);
+    cx2.strokeStyle = '#22355c'; cx2.lineWidth = 6; cx2.strokeRect(10, 10, 1004, 364);
+    cx2.fillStyle = '#16294d';
+    for (let gx = 48; gx < 1024; gx += 48) for (let gy = 48; gy < 384; gy += 48) { cx2.beginPath(); cx2.arc(gx, gy, 3, 0, 7); cx2.fill(); }
+    boardTex.needsUpdate = true;
+  }
+  // the gun reading, real-stadium style: pitch type over a huge speed number
+  drawBoardPitch = (typeName, kmh) => {
+    cx2.fillStyle = '#0a1428'; cx2.fillRect(0, 0, 1024, 384);
+    cx2.strokeStyle = '#22355c'; cx2.lineWidth = 6; cx2.strokeRect(10, 10, 1004, 364);
+    cx2.textAlign = 'center';
+    cx2.fillStyle = '#7fd4ff'; cx2.font = '900 92px sans-serif';
+    cx2.fillText(typeName, 512, 128);
+    cx2.fillStyle = '#ffd94d'; cx2.font = '900 218px sans-serif';
+    cx2.fillText(String(kmh), 440, 330);
+    cx2.font = '900 84px sans-serif'; cx2.fillStyle = '#ffffff';
+    cx2.fillText('km/h', 800, 330);
+    boardTex.needsUpdate = true;
+  };
+  const bpost = box(1.2, 12, 1.2, 0x44506a); bpost.position.set(0, 6, -(boardR + 0.5)); field.add(bpost);
+}
+
+
+/* ---------- pose keyframes ---------- */
+function poseAt(keys, t) {
+  if (t <= keys[0].t) return keys[0];
+  for (let i = 1; i < keys.length; i++) {
+    if (t <= keys[i].t) {
+      const a = keys[i - 1], b = keys[i], k = smooth((t - a.t) / (b.t - a.t));
+      const o = { t };
+      for (const f in b) if (f !== 't') o[f] = lerp(a[f], b[f], k);
+      return o;
+    }
+  }
+  return keys[keys.length - 1];
+}
+function limb(r1, len1, r2, len2, color1, color2) {
+  // returns {group, mid(group at joint), end} — segments hang down -y from group origin
+  const g = new THREE.Group();
+  const s1 = cyl(r1, r1 * 0.9, len1, color1, 8); s1.position.y = -len1 / 2; g.add(s1);
+  const mid = new THREE.Group(); mid.position.y = -len1; g.add(mid);
+  const s2 = cyl(r2, r2 * 0.85, len2, color2, 8); s2.position.y = -len2 / 2; mid.add(s2);
+  const end = new THREE.Group(); end.position.y = -len2; mid.add(end);
+  return { g, mid, end };
+}
+const SKIN = 0xf2c49b;
+
+/* ---------- batter (right-handed; body faces +x at rest, chest turns to -z on swing) ---------- */
+function buildBatter() {
+  const root = new THREE.Group();
+  const UNI = 0xd42b2b, TRIM = 0xffffff, PANTS = 0xf5f5f5;
+  root.add(blobShadow(0.55));
+  const hips = new THREE.Group(); hips.position.y = 0.98; root.add(hips);
+  // solid pelvis block (uniform pants) so the legs emerge from a real hip
+  // mass instead of floating under a thin belt line
+  const pelvis = box(0.30, 0.26, 0.46, PANTS); pelvis.position.y = -0.08; hips.add(pelvis);
+  const belt = box(0.33, 0.09, 0.42, 0x333333); belt.position.y = 0.07; hips.add(belt);
+  const legL = limb(0.092, 0.45, 0.072, 0.43, PANTS, PANTS); legL.g.position.set(0, 0.03, 0.23); hips.add(legL.g); // back leg (catcher side)
+  const legR = limb(0.092, 0.45, 0.072, 0.43, PANTS, PANTS); legR.g.position.set(0, 0.03, -0.23); hips.add(legR.g); // front leg (pitcher side)
+  for (const L of [legL, legR]) {
+    const sock = cyl(0.076, 0.076, 0.17, UNI, 8); sock.position.y = -0.3; L.mid.add(sock);
+    // shoe on its OWN ankle pivot at the leg end: the old build hung the shoe
+    // 0.46 BELOW the ankle group, which buried it underground (the batter
+    // visibly had NO feet). The pivot lets each pose key set the ankle angle
+    // (flat plant / heel lift / toe pivot) via fShoe/bShoe.
+    const shoeG = new THREE.Group(); L.end.add(shoeG);
+    const shoe = box(0.13, 0.09, 0.28, 0x222222); shoe.position.set(0, -0.055, -0.05); shoeG.add(shoe); // toe toward the pitcher (-z)
+    const sole = box(0.125, 0.02, 0.27, 0x2a2a2a); sole.position.set(0, -0.092, -0.05); shoeG.add(sole); // spike plate (dark, smaller than the shoe: a bright white slab here read as a board when the back foot rolled onto its toe)
+    L.shoeG = shoeG;
+  }
+  legL.g.rotation.x = 0.04; legL.mid.rotation.x = -0.22; legL.shoeG.rotation.x = 0.18; // back leg: soft knee, foot flat
+  legR.g.rotation.x = 0.18; legR.mid.rotation.x = -0.20; legR.shoeG.rotation.x = 0.02; // front leg: soft knee, foot flat
+  const swing = new THREE.Group(); swing.position.y = 0.98; root.add(swing); // rotates about Y for the swing
+  const torso = box(0.26, 0.52, 0.36, UNI); torso.position.y = 0.30; swing.add(torso);
+  const stripe = box(0.275, 0.07, 0.375, TRIM); stripe.position.y = 0.38; swing.add(stripe);
+  const stripe2 = box(0.275, 0.07, 0.375, TRIM); stripe2.position.y = 0.16; swing.add(stripe2);
+  const headG = new THREE.Group(); headG.position.y = 0.66; swing.add(headG);
+  const neck = cyl(0.05, 0.05, 0.14, SKIN, 8); neck.position.y = -0.02; headG.add(neck);
+  // v6: a proper batting HELMET instead of a bare skin head + cap. The old
+  // build showed a bald skin sphere with a tiny cap band from the catcher
+  // camera — that is what read as "creepy". A real helmet hides most of the
+  // head: shell down past the ears, a rim band, an ear flap on the
+  // pitcher-facing side (left ear for a right-handed batter), a short brim.
+  // The skin head underneath is smaller, so only the lower face shows.
+  const head = sph(0.12, SKIN); head.position.y = 0.075; headG.add(head);
+  const HELM = UNI, HELM_D = 0xa81f1f;
+  const shell = new THREE.Mesh(
+    new THREE.SphereGeometry(0.148, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.60),
+    new THREE.MeshLambertMaterial({ color: HELM, side: THREE.DoubleSide }));
+  shell.position.y = 0.082; headG.add(shell);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.143, 0.150, 0.055, 20, 1, true),
+    new THREE.MeshLambertMaterial({ color: HELM_D, side: THREE.DoubleSide }));
+  rim.position.y = 0.036; headG.add(rim);
+  const flap = cyl(0.080, 0.080, 0.026, HELM_D, 16); flap.rotation.z = Math.PI / 2; flap.position.set(-0.148, 0.055, 0.005); headG.add(flap); // left ear flap (pitcher side)
+  const flapArm = box(0.035, 0.075, 0.105, HELM_D); flapArm.position.set(-0.132, 0.105, 0.005); headG.add(flapArm);
+  const earHole = cyl(0.045, 0.045, 0.012, 0x333333, 12); earHole.rotation.z = Math.PI / 2; earHole.position.set(0.143, 0.06, 0); headG.add(earHole); // right ear hole
+  const brim = box(0.20, 0.022, 0.13, HELM); brim.position.set(0, 0.10, -0.165); brim.rotation.x = -0.08; headG.add(brim);
+  headG.rotation.y = -1.25; // face the pitcher (-z)
+  const armL = limb(0.062, 0.30, 0.05, 0.28, UNI, SKIN); armL.g.position.set(0.05, 0.52, 0.24); swing.add(armL.g);
+  const armR = limb(0.062, 0.30, 0.05, 0.28, UNI, SKIN); armR.g.position.set(0.05, 0.52, -0.24); swing.add(armR.g);
+  // both arms up-back holding the bat (rest pose set in applyBatterPose)
+  const batPivot = new THREE.Group(); batPivot.position.set(0.02, 0.50, 0.30); swing.add(batPivot); // grip: behind the back (catcher-side) shoulder
+  const hands = sph(0.062, 0xf5f5f5); hands.position.copy(batPivot.position); swing.add(hands); // both hands merged on the grip
+  const bat = cyl(0.026, 0.040, 0.88, 0xb07a3f, 8); bat.position.y = 0.41; batPivot.add(bat);
+  const knob = cyl(0.042, 0.042, 0.03, 0x8a5a28, 8); knob.position.y = -0.02; batPivot.add(knob);
+  const gloveL = sph(0.055, 0xf5f5f5); gloveL.position.set(0.03, -0.02, -0.05); armL.end.add(gloveL);
+  const gloveR = sph(0.055, 0xf5f5f5); gloveR.position.set(0.03, -0.02, 0.05); armR.end.add(gloveR);
+  root.position.set(-0.85, 0, 0.42);
+  root.rotation.y = -0.12; // hips slightly closed toward the pitcher
+  return { root, hips, swing, headG, armL, armR, legL, legR, batPivot, handsM: hands };
+}
+const batter = buildBatter(); scene.add(batter.root);
+// swing keys rebuilt from real swing footage/biomechanics (v5): the hips fire
+// FIRST (hipY runs ahead of the shoulder rotY), the hands load back to build
+// the "ware" separation, the front leg strides then braces straight at
+// contact, and the back leg drives onto its toe through the follow-through.
+// channels: rotY shoulders, hipY pelvis, grip (gx,gy,gz in swing space),
+// batX/batZ bat pivot (batZ rolls the barrel toward the pitcher — without it
+// the barrel can only tilt in the sagittal plane and points backwards at
+// contact), fLeg/fKnee front leg, bLeg/bKnee back leg, crouch.
+// v6 leg rework: the old keys bent the BACK knee the wrong way (bKnee > 0
+// rotates the shin toward the pitcher = hyperextension direction — a big
+// part of why the legs looked "wrong"), and the shoes were buried so the
+// feet never read at all. Now: both knees flex the anatomical way (shin
+// rotates back, bKnee < 0), the stance is wider with soft knees, the front
+// leg braces straight at contact, and fShoe/bShoe ankle keys keep planted
+// feet FLAT (shoe angle = -(thigh+knee)) and roll the back foot onto its
+// toe through contact -> finish (shoe angle -> -(thigh+knee) - ~0.7).
+const SWING_KEYS = [
+  { t: 0.00, rotY: 0.30, hipY: 0.06, batX: 0.27, batZ: -0.05, gx: 0.02, gy: 0.50, gz: 0.30, fLeg: 0.18, fKnee: -0.20, fShoe: 0.02, bLeg: 0.04, bKnee: -0.22, bShoe: 0.18, crouch: 0.03 }, // stance: wide, soft knees, both feet flat
+  { t: 0.05, rotY: 0.16, hipY: 0.10, batX: 0.31, batZ: -0.10, gx: 0.05, gy: 0.53, gz: 0.31, fLeg: 0.45, fKnee: -0.62, fShoe: -0.25, bLeg: 0.02, bKnee: -0.30, bShoe: 0.28, crouch: 0.05 }, // load: front foot lifts (toe droops), weight loads on the flat back foot
+  { t: 0.09, rotY: 0.42, hipY: 0.50, batX: 0.13, batZ: -0.20, gx: 0.05, gy: 0.52, gz: 0.32, fLeg: 0.22, fKnee: -0.30, fShoe: 0.10, bLeg: -0.05, bKnee: -0.40, bShoe: 0.30, crouch: 0.04 }, // foot down: front heel plants, back heel starts to lift
+  { t: 0.12, rotY: 1.15, hipY: 1.05, batX: -1.52, batZ: -0.76, gx: 0.10, gy: 0.47, gz: 0.02, fLeg: 0.08, fKnee: -0.05, fShoe: -0.02, bLeg: -0.30, bKnee: -0.55, bShoe: -0.72, crouch: 0.03 }, // CONTACT: front leg braced flat, back foot up on its toe
+  { t: 0.30, rotY: 1.95, hipY: 1.35, batX: 0.11, batZ: -1.12, gx: 0.12, gy: 0.55, gz: -0.10, fLeg: 0.05, fKnee: -0.04, fShoe: -0.01, bLeg: -0.30, bKnee: -0.80, bShoe: -0.35, crouch: 0.01 }, // extension -> wrap: back toe drags low
+  { t: 0.55, rotY: 2.35, hipY: 1.55, batX: 0.76, batZ: -0.88, gx: 0.10, gy: 0.58, gz: -0.02, fLeg: 0.05, fKnee: -0.06, fShoe: 0.01, bLeg: -0.18, bKnee: -0.88, bShoe: -0.32, crouch: 0.00 }, // finish: weight on the front leg, back toe just off the ground, bat wrapped
+];
+const _DOWN = new THREE.Vector3(0, -1, 0);
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+// proper two-bone IK (law of cosines): the hand lands EXACTLY on T whenever T
+// is within reach; the elbow bends toward the pole hint Ehint. Segment
+// lengths are the limb() dimensions (0.30 upper / 0.28 fore).
+function aimArm(arm, S, Ehint, T) {
+  const L1 = 0.30, L2 = 0.28;
+  _v1.copy(T).sub(S);
+  let d = _v1.length();
+  const maxD = L1 + L2 - 0.001;
+  if (d > maxD) { _v1.multiplyScalar(maxD / d); d = maxD; }
+  if (d < 0.05) { _v1.set(0, -1, 0); d = 0.05; }
+  _v1.normalize(); // shoulder -> target axis
+  _v2.copy(Ehint).sub(S);
+  _v2.addScaledVector(_v1, -_v2.dot(_v1));
+  if (_v2.lengthSq() < 1e-6) _v2.set(0, 0, 1);
+  _v2.normalize(); // pole direction, perpendicular to the axis
+  const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  _v3.copy(S).addScaledVector(_v1, a).addScaledVector(_v2, h); // elbow position
+  _v2.copy(_v3).sub(S).normalize();
+  arm.g.quaternion.setFromUnitVectors(_DOWN, _v2);
+  _v1.copy(T).sub(_v3).normalize().applyQuaternion(arm.g.quaternion.clone().invert());
+  arm.mid.quaternion.setFromUnitVectors(_DOWN, _v1);
+}
+const _GRIP = new THREE.Vector3();
+const SH_L = new THREE.Vector3(0.05, 0.52, 0.24), ELB_L = new THREE.Vector3(0.16, 0.18, 0.34);
+const SH_R = new THREE.Vector3(0.05, 0.52, -0.24), ELB_R = new THREE.Vector3(0.22, 0.30, -0.02);
+function applyBatterPose(p) {
+  batter.swing.rotation.y = p.rotY;
+  batter.hips.rotation.y = p.hipY || 0;
+  batter.batPivot.rotation.x = p.batX;
+  batter.batPivot.rotation.z = p.batZ;
+  // the grip travels its own path (load back -> drive in front -> wrap);
+  // bat pivot and the merged hands ride on it, arms two-bone-aimed onto it.
+  _GRIP.set(p.gx, p.gy, p.gz);
+  batter.batPivot.position.copy(_GRIP);
+  batter.handsM.position.copy(_GRIP);
+  batter.root.position.y = -p.crouch;
+  batter.legR.g.rotation.x = p.fLeg; batter.legR.mid.rotation.x = p.fKnee; // front leg
+  batter.legL.g.rotation.x = p.bLeg; batter.legL.mid.rotation.x = p.bKnee; // back leg
+  batter.legR.shoeG.rotation.x = p.fShoe || 0; // front ankle (flat plant / brace)
+  batter.legL.shoeG.rotation.x = p.bShoe || 0; // back ankle (heel lift / toe pivot)
+  aimArm(batter.armL, SH_L, ELB_L, _GRIP);
+  aimArm(batter.armR, SH_R, ELB_R, _GRIP);
+  batter.headG.rotation.y = -1.25 + p.rotY * 0.55;
+}
+
+/* ---------- pitcher (right-handed; faces +z toward home) ---------- */
+function buildPitcher() {
+  const root = new THREE.Group();
+  const UNI = 0xf5f5f5, TRIM = 0x1e40af, CAP = 0x1e40af;
+  root.add(blobShadow(0.55));
+  const hips = new THREE.Group(); hips.position.y = 0.98; root.add(hips);
+  const belt = box(0.34, 0.09, 0.24, 0x1e40af); belt.position.y = 0.02; hips.add(belt);
+  const legL = limb(0.075, 0.46, 0.06, 0.44, UNI, UNI); legL.g.position.set(0.13, 0, 0); hips.add(legL.g); // stride leg (+x = his left)
+  const legR = limb(0.075, 0.46, 0.06, 0.44, UNI, UNI); legR.g.position.set(-0.13, 0, 0); hips.add(legR.g); // pivot leg
+  for (const L of [legL, legR]) {
+    const sock = cyl(0.062, 0.062, 0.14, TRIM, 8); sock.position.y = -0.32; L.mid.add(sock);
+    const shoe = box(0.11, 0.08, 0.25, 0x222222); shoe.position.set(0, -0.46, 0.04); L.end.add(shoe);
+  }
+  const torsoG = new THREE.Group(); torsoG.position.y = 0.98; root.add(torsoG);
+  const torso = box(0.40, 0.52, 0.28, UNI); torso.position.y = 0.30; torsoG.add(torso);
+  const chest = box(0.41, 0.07, 0.29, TRIM); chest.position.y = 0.40; torsoG.add(chest);
+  const num = box(0.16, 0.2, 0.295, TRIM); num.position.y = 0.22; torsoG.add(num);
+  const headG = new THREE.Group(); headG.position.y = 0.64; torsoG.add(headG);
+  const head = sph(0.13, SKIN); head.position.y = 0.08; headG.add(head);
+  const cap = sph(0.135, CAP, 12, 6); cap.position.y = 0.115; cap.scale.y = 0.62; headG.add(cap);
+  const brim = box(0.15, 0.025, 0.16, CAP); brim.position.set(0, 0.13, 0.17); headG.add(brim);
+  const armR = limb(0.055, 0.30, 0.045, 0.28, UNI, SKIN); armR.g.position.set(-0.26, 0.52, 0); torsoG.add(armR.g); // throwing arm (-x = his right)
+  const armL = limb(0.055, 0.30, 0.045, 0.28, UNI, SKIN); armL.g.position.set(0.26, 0.52, 0); torsoG.add(armL.g); // glove arm
+  const glove = box(0.16, 0.2, 0.09, 0x8a5a28); glove.position.y = -0.05; armL.end.add(glove);
+  const pball = sph(0.055, 0xffffff); pball.position.y = -0.04; armR.end.add(pball);
+  root.position.set(0.25, 0.25, -18.44);
+  return { root, hips, torsoG, headG, armL, armR, legL, legR, pball };
+}
+const pitcher = buildPitcher(); scene.add(pitcher.root);
+/* scale audit (v7): both figures were modelled ~1.83-1.87m tall while the
+   field is true-scale, which is exactly why the infield read small next to
+   the players. Calibrate each figure to a real 1.75m by measuring its own
+   bounding box in-engine (the batter's bat is equipment — excluded) and
+   scaling the root to match. */
+function figHeight(fig, exclude) {
+  fig.root.updateWorldMatrix(true, true);
+  const bb = new THREE.Box3();
+  fig.root.traverse(o => {
+    if (!o.isMesh) return;
+    if (exclude) { let p = o; while (p) { if (p === exclude) return; p = p.parent; } }
+    bb.expandByObject(o);
+  });
+  return bb.max.y - bb.min.y;
+}
+for (const [fig, excl] of [[batter, batter.batPivot], [pitcher, null]]) {
+  const h = figHeight(fig, excl);
+  if (h > 0.01) fig.root.scale.setScalar(1.75 / h);
+}
+// pitch keys rebuilt from real delivery footage/biomechanics (v5). Channels:
+// lift/lknee stride leg, pleg/pknee pivot leg, arm throwing-shoulder swing,
+// armZ throwing-shoulder abduction (arm works out to the side, not a sagittal
+// windmill), elb elbow (positive = forearm laid back at max external
+// rotation), garm/gelb glove arm, torso forward pitch, ty shoulder yaw,
+// hy pelvis yaw (opens BEFORE the shoulders: hip-shoulder separation),
+// dip root sink, slide forward translation toward home.
+const PITCH_KEYS = [
+  { t: 0.00, lift: 0.00, lknee: 0.08, pleg: 0.00, pknee: 0.08, arm: -0.35, armZ: -0.05, elb: -1.25, garm: -0.55, gelb: -0.95, torso: 0.02, ty: 0.00, hy: 0.00, dip: 0.00, slide: 0.00 },  // set: hands together in front of the chest
+  { t: 0.45, lift: -0.85, lknee: 0.95, pleg: 0.05, pknee: 0.15, arm: -0.30, armZ: -0.08, elb: -1.20, garm: -0.50, gelb: -0.90, torso: -0.04, ty: -0.55, hy: -0.50, dip: 0.02, slide: 0.00 }, // knee rising, body turning side-on, hands still together
+  { t: 0.80, lift: -1.70, lknee: 1.55, pleg: 0.10, pknee: 0.30, arm: 0.95, armZ: -0.45, elb: -1.35, garm: -0.25, gelb: -0.80, torso: -0.10, ty: -1.15, hy: -1.00, dip: 0.04, slide: 0.02 }, // balance point: knee peak, hands separate (throwing hand drops back, glove stays in front)
+  { t: 1.05, lift: -0.95, lknee: 0.85, pleg: 0.30, pknee: 0.35, arm: 1.45, armZ: -0.85, elb: -1.35, garm: -0.35, gelb: -0.55, torso: -0.13, ty: -1.25, hy: -0.80, dip: 0.06, slide: 0.28 }, // stride: body slides home, glove reaches out, arm back and up, hips start opening
+  { t: 1.20, lift: -0.30, lknee: 0.50, pleg: 0.42, pknee: 0.30, arm: 1.55, armZ: -1.15, elb: 1.85, garm: -0.15, gelb: -0.75, torso: -0.06, ty: -0.82, hy: -0.30, dip: 0.07, slide: 0.48 }, // foot plant -> MAX EXTERNAL ROTATION: forearm laid back, pelvis open, shoulders still closed
+  { t: 1.32, lift: -0.12, lknee: 0.22, pleg: 0.55, pknee: 0.45, arm: -1.80, armZ: -0.25, elb: 0.12, garm: 0.30, gelb: -1.05, torso: 0.34, ty: -0.05, hy: 0.05, dip: 0.08, slide: 0.55 }, // RELEASE: arm up in front (hand above the shoulder), trunk whips through, glove tucks
+  { t: 1.55, lift: -0.05, lknee: 0.10, pleg: 0.95, pknee: 1.25, arm: -0.65, armZ: 0.35, elb: 0.50, garm: 0.45, gelb: -0.95, torso: 0.62, ty: 0.35, hy: 0.25, dip: 0.06, slide: 0.60 },  // follow-through: arm finishes down across the body, back leg kicks up
+];
+// v15: the release used to come only 1.32s after the at-bat started —
+// too soon to set the meet cursor, or to open the stadium view, look
+// around and come back. The pitcher now HOLDS the set position
+// (PITCH_KEYS[0]) for WIND_HOLD seconds first; the delivery motion
+// itself is untouched and still releases at pose-time 1.32, so the
+// ball leaves the hand WIND_HOLD + 1.32 = ~2.6s into the windup.
+const WIND_HOLD = 1.3;
+function applyPitcherPose(p) {
+  pitcher.hips.rotation.y = p.hy;
+  pitcher.legL.g.rotation.x = p.lift;
+  pitcher.legL.mid.rotation.x = p.lknee;
+  pitcher.legR.g.rotation.x = p.pleg;
+  pitcher.legR.mid.rotation.x = p.pknee;
+  pitcher.armR.g.rotation.x = p.arm;
+  pitcher.armR.g.rotation.z = p.armZ;
+  pitcher.armR.mid.rotation.x = p.elb;
+  pitcher.armL.g.rotation.x = p.garm;
+  pitcher.armL.mid.rotation.x = p.gelb;
+  pitcher.torsoG.rotation.x = p.torso;
+  pitcher.torsoG.rotation.y = p.ty;
+  pitcher.root.position.y = 0.25 - p.dip;
+  pitcher.root.position.z = -18.44 + p.slide;
+  pitcher.headG.rotation.x = -p.torso * 0.6;
+  pitcher.headG.rotation.y = -p.ty * 0.55; // eyes stay on home while the body turns
+}
+applyPitcherPose(PITCH_KEYS[0]);
+applyBatterPose(SWING_KEYS[0]);
+
+
+/* ---------- game state ---------- */
+const G = {
+  phase: 'title', // title | windup | pitch | flight | between | result
+  name: 'NONAME',
+  totalBases: 0, hits: 0, hrs: 0, peak: 0, pitchCount: 0, endKind: '',
+  cnt: [0, 0, 0, 0, 0],
+  abBases: 0, abHits: 0, abHrs: 0, totalW: 0, abPeak: 0, abCnt: [0, 0, 0, 0, 0],
+  windT: 0, pitchT: 0, swingT: -1, betweenT: 0, nextAction: null,
+  swung: false, pendingHit: null, pitch: null, crossT: 0, crossX: 0, crossY: 0,
+  cursor: { x: 0, y: 1.0 },
+  lastMainResult: -1, lastGrade: '', flightEndT: 0, snapT: 0,
+  pitchInfoShown: false, boardText: '', caughtCount: 0, defTimer: 0,
+  stadiumView: false, stadiumTp: null, stadiumTl: null, stadiumAnim: null, // v14: 球場を見る (pre-pitch stadium overview); v16: stadiumAnim = the eased entry transition
+  defenseOn: true, gatesOn: true,
+};
+const points = () => Math.floor(G.totalBases / 4);
+const rankScore = () => points() * 1000 + G.totalBases;
+
+/* ---------- pitches ---------- */
+// speeds are the real km/h (display); effective in-game speed is scaled by EFF.
+// ax/ay: break accelerations (m/s^2) ramped in over the second half of the flight (late break).
+const EFF = 0.62;
+const PITCHES = [
+  { name: 'ストレート', w: 30, vMin: 143, vMax: 152, ax: 0.0, ay: 0.0, late: 0.35 },
+  { name: 'スライダー', w: 18, vMin: 128, vMax: 138, ax: 5.5, ay: -2.5, late: 0.40 },
+  { name: 'カーブ', w: 14, vMin: 108, vMax: 122, ax: 1.5, ay: -7.0, late: 0.30 },
+  { name: 'フォーク', w: 12, vMin: 130, vMax: 142, ax: 0.0, ay: -11.0, late: 0.60 },
+  { name: 'チェンジアップ', w: 10, vMin: 122, vMax: 132, ax: -2.0, ay: -2.5, late: 0.40 },
+  { name: 'シュート', w: 8, vMin: 135, vMax: 144, ax: -5.0, ay: -2.0, late: 0.40 },
+  { name: 'カットボール', w: 8, vMin: 136, vMax: 144, ax: 3.5, ay: -1.0, late: 0.55 },
+];
+function pickPitchType() {
+  let tot = 0; for (const p of PITCHES) tot += p.w;
+  let r = Math.random() * tot;
+  for (const p of PITCHES) { r -= p.w; if (r <= 0) return p; }
+  return PITCHES[0];
+}
+const RELEASE = { x: 0.02, y: 1.62, z: -17.0 };
+const pitchBall = sph(0.075, 0xffffff); pitchBall.visible = false; scene.add(pitchBall);
+// Precompute the whole trajectory at release (dt=1/240) so the predicted
+// plate-crossing time used for timing judgment is exact, not frame-dependent.
+function buildTrajectory(type, kmh, tx, ty) {
+  const v = kmh / 3.6 * EFF;
+  const dx = tx - RELEASE.x, dy = ty - RELEASE.y, dz = 0.8 - RELEASE.z;
+  const dl = Math.hypot(dx, dy, dz);
+  let px = RELEASE.x, py = RELEASE.y, pz = RELEASE.z;
+  let vx = dx / dl * v, vy = dy / dl * v, vz = dz / dl * v;
+  const dt = 1 / 240, samples = [{ t: 0, x: px, y: py, z: pz }];
+  let crossT = -1, crossX = 0, crossY = 0, t = 0;
+  for (let i = 0; i < 480; i++) {
+    const prog = clamp((pz - RELEASE.z) / (0 - RELEASE.z), 0, 1);
+    const ramp = smooth(clamp((prog - type.late) / (1 - type.late), 0, 1));
+    vx += type.ax * ramp * dt; vy += type.ay * ramp * dt;
+    px += vx * dt; py += vy * dt; pz += vz * dt; t += dt;
+    samples.push({ t, x: px, y: py, z: pz });
+    if (crossT < 0 && pz >= 0) {
+      const s0 = samples[samples.length - 2], s1 = samples[samples.length - 1];
+      const k = (0 - s0.z) / (s1.z - s0.z);
+      crossT = lerp(s0.t, s1.t, k); crossX = lerp(s0.x, s1.x, k); crossY = lerp(s0.y, s1.y, k);
+    }
+    if (pz > 2.2) break;
+  }
+  return { samples, crossT, crossX, crossY, vx, vy, vz };
+}
+// Build a trajectory whose PLATE-CROSSING point lands on (wantX, wantY):
+// aim once, measure the break drift, correct the aim, rebuild. This keeps
+// breaking balls' arrival points inside the (widened) zone most of the time.
+function aimTrajectory(type, kmh, wantX, wantY) {
+  let tx = wantX, ty = wantY;
+  let traj = buildTrajectory(type, kmh, tx, ty);
+  tx += wantX - traj.crossX; ty += wantY - traj.crossY;
+  traj = buildTrajectory(type, kmh, tx, ty);
+  return traj;
+}
+function trajAt(traj, t) {
+  const s = traj.samples;
+  if (t <= 0) return s[0];
+  if (t >= s[s.length - 1].t) return s[s.length - 1];
+  const f = t * 240, i = Math.floor(f), k = f - i;
+  const a = s[i], b = s[Math.min(i + 1, s.length - 1)];
+  return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), z: lerp(a.z, b.z, k) };
+}
+
+/* ---------- meet cursor (prospi-style, on the strike-zone plane z=0) ---------- */
+const CURSOR_R = 0.35;            // fixed cursor radius (no batter stats)
+const CURSOR_CORE = CURSOR_R * 0.30; // "芯" (sweet spot) radius — v8: narrowed (HR difficulty)
+const cursorGrp = new THREE.Group();
+{
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(CURSOR_R, 40),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }));
+  cursorGrp.add(disc);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(CURSOR_R - 0.028, CURSOR_R, 40),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
+  cursorGrp.add(ring);
+  const core = new THREE.Mesh(new THREE.CircleGeometry(CURSOR_CORE, 28),
+    new THREE.MeshBasicMaterial({ color: 0xffd94d, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
+  cursorGrp.add(core);
+  const coreRing = new THREE.Mesh(new THREE.RingGeometry(CURSOR_CORE - 0.016, CURSOR_CORE, 28),
+    new THREE.MeshBasicMaterial({ color: 0xffd94d, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
+  cursorGrp.add(coreRing);
+  cursorGrp.renderOrder = 5;
+  cursorGrp.visible = false;
+  scene.add(cursorGrp);
+}
+/* ---------- predicted crossing-point marker "〇" (v6, display only) ----------
+   From the moment the pitch is released, a red double ring on the zone plane
+   shows where the ball WILL cross the plate IF IT FLEW STRAIGHT from its
+   current state (linear extrapolation of the current position/velocity).
+   A straight pitch: the ring barely moves. A breaking ball: as the break
+   ramps in, the ring drifts little by little and converges onto the true
+   crossing point. The player aims at the FINAL ring. Judgment never uses it. */
+const crossMark = new THREE.Group();
+{
+  const mMat = new THREE.MeshBasicMaterial({ color: 0xff2222, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide });
+  const outer = new THREE.Mesh(new THREE.RingGeometry(0.105, 0.135, 36), mMat);
+  const inner = new THREE.Mesh(new THREE.RingGeometry(0.042, 0.060, 24), mMat);
+  crossMark.add(outer); crossMark.add(inner);
+  crossMark.renderOrder = 6;
+  crossMark.visible = false;
+  scene.add(crossMark);
+}
+function predictedCross() {
+  if (!G.pitch || !G.pitch.traj) return null;
+  const t = G.pitchT;
+  if (t > G.crossT) return null; // already crossed
+  const traj = G.pitch.traj;
+  const p0 = trajAt(traj, t), p1 = trajAt(traj, t + 1 / 240);
+  const vx = (p1.x - p0.x) * 240, vy = (p1.y - p0.y) * 240, vz = (p1.z - p0.z) * 240;
+  if (vz <= 0.01) return null;
+  const s = -p0.z / vz;
+  if (s < 0) return null;
+  return { x: p0.x + vx * s, y: p0.y + vy * s };
+}
+/* strike zone: game dimensions (real zone is 0.44 wide x 1.0 tall; v3 widened
+   it 1.5x both ways, v4 widened the WIDTH to 1.10 and put the HEIGHT back to
+   the original 1.0 — 1.5 tall was too much) */
+const ZONE_CX = 0, ZONE_CY = 1.0, ZONE_HW = 0.55, ZONE_HH = 0.50; // 1.10 wide x 1.0 tall
+const zoneCells = []; // 9 cell-flash planes, index = row*3 + col (row 0 = bottom)
+const zoneFrame = (() => {
+  const grp = new THREE.Group();
+  const x0 = ZONE_CX - ZONE_HW, x1 = ZONE_CX + ZONE_HW, y0 = ZONE_CY - ZONE_HH, y1 = ZONE_CY + ZONE_HH;
+  const pts = [
+    new THREE.Vector3(x0, y0, 0), new THREE.Vector3(x1, y0, 0),
+    new THREE.Vector3(x1, y1, 0), new THREE.Vector3(x0, y1, 0),
+    new THREE.Vector3(x0, y0, 0),
+  ];
+  grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })));
+  // 3x3 grid lines, like real broadcast / data displays (display only)
+  const gp = [];
+  for (let i = 1; i <= 2; i++) {
+    const gx = x0 + (2 * ZONE_HW * i) / 3, gy = y0 + (2 * ZONE_HH * i) / 3;
+    gp.push(new THREE.Vector3(gx, y0, 0), new THREE.Vector3(gx, y1, 0));
+    gp.push(new THREE.Vector3(x0, gy, 0), new THREE.Vector3(x1, gy, 0));
+  }
+  grp.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gp),
+    new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32 })));
+  // one flash plane per cell: lights up briefly when a pitch crosses in it
+  const cw = (2 * ZONE_HW) / 3, ch = (2 * ZONE_HH) / 3;
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(cw, ch),
+      new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.set(x0 + cw * (c + 0.5), y0 + ch * (r + 0.5), -0.01);
+    m.renderOrder = 4;
+    grp.add(m); zoneCells.push(m);
+  }
+  grp.visible = false;
+  scene.add(grp);
+  return grp;
+})();
+// cell flash state (broadcast-style pitch location marker)
+let cellFlashIdx = -1, cellFlashT = 0, crossFlashed = false;
+function flashCrossCell() {
+  crossFlashed = true;
+  const x0 = ZONE_CX - ZONE_HW, y0 = ZONE_CY - ZONE_HH;
+  if (G.crossX < x0 || G.crossX > ZONE_CX + ZONE_HW || G.crossY < y0 || G.crossY > ZONE_CY + ZONE_HH) return; // outside the zone: no cell
+  const c = Math.min(2, Math.floor((G.crossX - x0) / ((2 * ZONE_HW) / 3)));
+  const r = Math.min(2, Math.floor((G.crossY - y0) / ((2 * ZONE_HH) / 3)));
+  cellFlashIdx = r * 3 + c; cellFlashT = 0.6;
+}
+
+/* ---------- swing judgment (prospi-style: spatial cursor distance at contact) ---------- */
+const SWING_DELAY = 0.12;
+function judgeSwing() {
+  // contact happens SWING_DELAY after the finger is released; judge by where
+  // the ball is at that moment vs the cursor centre on the zone plane.
+  const contactT = G.pitchT + SWING_DELAY;
+  const bp = trajAt(G.pitch.traj, contactT);
+  const err = contactT - G.crossT;
+  // ball not yet at the plate, or already past it -> whiff no matter the cursor
+  if (bp.z < -2.2 || bp.z > 1.6) return { grade: 'whiff', err, bp };
+  const dx = bp.x - G.cursor.x, dy = bp.y - G.cursor.y;
+  const d = Math.hypot(dx, dy);
+  let grade;
+  if (d <= CURSOR_CORE) grade = 'perfect';       // 芯
+  else if (d <= CURSOR_R * 0.65) grade = 'good'; // cursor, near centre
+  else if (d <= CURSOR_R) grade = 'weak';        // cursor, edge
+  else if (d <= CURSOR_R + 0.18) grade = 'foul'; // just outside -> foul, re-pitch
+  else return { grade: 'whiff', err, dx, dy, bp };
+  // timing still matters: a late/early swing caps the grade
+  // (v8: the PERFECT timing window narrowed 0.055 -> 0.045s — HR difficulty)
+  const aerr = Math.abs(err);
+  if (aerr > 0.11 && grade !== 'weak') grade = 'weak';
+  else if (aerr > 0.045 && grade === 'perfect') grade = 'good';
+  return { grade, err, dx, dy, bp };
+}
+/* Batted-ball model (v8) — the REAL bat-ball collision (Alan Nathan,
+   "Optimizing the Swing"), not grade bands. The launch angle is set by
+   the contact geometry: the centreline angle asin(offset / (R_ball+R_bat))
+   between the ball and bat centres, plus the swing's attack angle.
+     dy > 0: bat passes UNDER the ball centre -> ball launches UP (fly)
+     dy = 0: squared up -> line drive at the attack angle
+     dy < 0: bat clips the TOP of the ball -> ball driven DOWN (grounder)
+   The game-scale constants map onto the real ones: dy = 0.10m here is a
+   centreline of ~19.5deg, i.e. a real offset of ~0.9in — the top of
+   Nathan's 0.4-1.0in distance band (0.4in ~ 150ft, 1.0in ~ 400ft).
+   Exit velocity is the grade's swing energy, taxed by the offset through
+   the collision efficiency cos(asin(|offset| / patch)) — mishits off the
+   edge of the patch lose speed exactly like real off-centre contact.
+   Spray: the horizontal centreline tilt sends the ball pull/opposite,
+   and swing timing (early -> pull, late -> opposite) adds on top.
+   Angles are a CONTINUOUS function of the offsets — no random bands. */
+const CONTACT_R = 0.30;   // game-scale R_ball + R_bat for the centreline angle
+const ATTACK_DEG = 7;     // the swing's attack angle (slight uppercut, ~ pitch descent)
+function hitParams(grade, err, dx, dy) {
+  dx = dx || 0; dy = dy || 0;
+  const tiltY = Math.asin(clamp(dy / CONTACT_R, -1, 1)) * 180 / Math.PI;
+  const la = clamp(ATTACK_DEG + 1.15 * tiltY, -8, 56);
+  const tiltX = Math.asin(clamp(dx / CONTACT_R, -1, 1)) * 180 / Math.PI;
+  const da = clamp(0.85 * tiltX + clamp((err || 0) * 150, -28, 28), -52, 52);
+  const base = grade === 'perfect' ? 46.5 : grade === 'good' ? 42 : 36;
+  const off = Math.hypot(dx, dy);
+  const eff = Math.cos(Math.asin(clamp(off / 0.34, 0, 1))); // 1 at centre -> 0 at the patch edge
+  const ev = base * (0.62 + 0.38 * eff) + rand(-0.7, 0.7);
+  return { ev, la, da };
+}
+
+
+/* ---------- gates (inflation, golf-style) — v8: GROUND RECTANGLES ----------
+   The floating rings are gone. Each gate is a rectangle standing on the
+   ground: its bottom edge is the ground itself and its top is high enough
+   for flies, so ONE gate covers grounders (rolling through at y=0) and
+   flies (crossing inside the rectangle) alike. Passing is judged on the
+   gate's plane: the ball's segment crosses the plane within the gate's
+   width and below its top. Gates never touch the ball's physics (the
+   golf rule, kept from v7) — they only count and multiply.
+   v9 (visuals only): the gate is drawn as ONE translucent sheet (a
+   portal) filling the whole rectangle, traced by a thin trim — no posts,
+   no beam, nothing that reads as pillars. The multiplier is printed ON
+   the sheet, big, so it reads from the box and in flight.
+   v10: the layout is RANDOMISED for every play (the golf rule): the same
+   eleven multipliers are dealt onto fresh positions inside fair ground —
+   never overlapping, never in foul ground, never somewhere a batted ball
+   cannot reach — and each gate's height is computed for ITS distance
+   from the batted-ball physics (see gateMinHeight below): the sheet
+   reaches above the highest altitude any realistic launch can attain at
+   that distance, so even a max-class fly crosses INSIDE the sheet
+   instead of sailing over the top (the fixed 26-39m sheets of v8/v9 let
+   high flies pass 15-25m over the mid-distance gates). */
+const GATE_FILL_OP = 0.16; // idle opacity of the gate sheet (flash adds on top)
+/* The eleven gates (v10 DOPAMINE rebalance, golf-style): the old set
+   topped out at x10 — the new set mixes in x20 / x50 / x100 and a +100.
+   Every kind carries the radial BAND it may be dealt into: small stuff
+   lives shallow, the jackpots live deep, where only a well-struck ball
+   arrives (and usually on its way down). The multiset is fixed; the
+   layout (position + which kind sits where, within its band) is dealt
+   fresh every play. Overflow past the live-ball cap rides as weight
+   (the golf weight bank), so the COUNTED total is unbounded. */
+const GATE_KINDS = [
+  { k: 'add', n: 10, label: '+10', band: [37, 58] },
+  { k: 'add', n: 30, label: '+30', band: [37, 58] },
+  { k: 'mul', n: 3, label: '×3', band: [37, 58] },
+  { k: 'mul', n: 5, label: '×5', band: [37, 60] },
+  { k: 'add', n: 50, label: '+50', band: [52, 80] },
+  { k: 'add', n: 100, label: '+100', band: [55, 82] },
+  { k: 'mul', n: 10, label: '×10', band: [55, 82] },
+  { k: 'mul', n: 10, label: '×10', band: [55, 82] },
+  { k: 'mul', n: 20, label: '×20', band: [58, 85] },
+  { k: 'mul', n: 50, label: '×50', band: [76, 100] },
+  { k: 'mul', n: 100, label: '×100', band: [80, 100] },
+];
+const GATE_LABEL_Y = 19; // the multiplier print sits at this height on every sheet (readable, as before)
+const gates = [];
+/* The altitude envelope of the batted-ball model: for each radial
+   distance r from home, the highest y ANY launch in the achievable band
+   can have while passing r. Computed once by integrating the game's own
+   flight physics (gravity + DRAG + MAGNUS, the stepBall integrator) over
+   the hitParams launch set: grades perfect/good/weak, contact offset
+   dy in [0, CONTACT_R] with dx = 0 (straight at the gate), exit velocity
+   at the best-case +0.7 random bump. A gate at distance r stands
+   GATE_H_MARGIN above this envelope. */
+const GATE_H_MARGIN = 3;
+let GATE_ENV = null;
+function computeGateEnvelope() {
+  const MAXR = 140, env = new Array(MAXR + 1).fill(0), dt = 1 / 120;
+  for (const base of [46.5, 42, 36]) {
+    for (let dy = 0; dy <= 0.3001; dy += 0.01) {
+      const eff = Math.cos(Math.asin(clamp(dy / 0.34, 0, 1)));
+      const ev = base * (0.62 + 0.38 * eff) + 0.7;
+      const la = clamp(ATTACK_DEG + 1.15 * Math.asin(clamp(dy / CONTACT_R, -1, 1)) * 180 / Math.PI, -8, 56);
+      if (la <= 0) continue;
+      const lar = la * Math.PI / 180;
+      let x = 0, y = 1.0, z = 0, vx = 0, vy = ev * Math.sin(lar), vz = -ev * Math.cos(lar), prevR = 0;
+      for (let i = 0; i < 120 * 14; i++) {
+        const v = Math.hypot(vx, vy, vz);
+        vx += -DRAG * v * vx * dt; vy += (-9.8 - DRAG * v * vy) * dt; vz += -DRAG * v * vz * dt;
+        const vh = Math.hypot(vx, vz);
+        if (vh > 0.5) { const hx = vx / vh, hz = vz / vh; const aR = MAGNUS * v * -vy, aY = MAGNUS * v * vh; vx += aR * hx * dt; vz += aR * hz * dt; vy += aY * dt; }
+        x += vx * dt; y += vy * dt; z += vz * dt;
+        const ri = Math.floor(Math.hypot(x, z));
+        for (let k = prevR + 1; k <= ri && k <= MAXR; k++) if (y > env[k]) env[k] = y;
+        if (ri > prevR) prevR = ri;
+        if (y <= 0 && vy < 0) break;
+      }
+    }
+  }
+  for (let k = 1; k <= MAXR; k++) if (env[k] === 0) env[k] = env[k - 1]; // past max range: hold the last value
+  return env;
+}
+function gateMinHeight(r) {
+  if (!GATE_ENV) GATE_ENV = computeGateEnvelope();
+  const ri = clamp(Math.round(r), 0, GATE_ENV.length - 1);
+  return GATE_ENV[ri] + GATE_H_MARGIN;
+}
+const GATE_COLS = [0xff7043, 0x42a5f5, 0xffca28, 0xab47bc, 0x26c6da, 0xef5350, 0x66bb6a, 0xff7043, 0x42a5f5, 0xffca28, 0xab47bc];
+function buildGateMesh(d, i) {
+  const grp = new THREE.Group();
+  // ONE translucent sheet filling the whole rectangle (the pass flash
+  // rides on this same material), traced by a thin trim outline.
+  const curtainMat = new THREE.MeshBasicMaterial({ color: GATE_COLS[i % GATE_COLS.length], transparent: true, opacity: GATE_FILL_OP, side: THREE.DoubleSide, depthWrite: false });
+  const curtain = new THREE.Mesh(new THREE.PlaneGeometry(2 * d.hw, d.h), curtainMat);
+  curtain.position.set(0, d.h / 2, 0);
+  curtain.renderOrder = 1;
+  grp.add(curtain);
+  const trimMat = new THREE.MeshBasicMaterial({ color: GATE_COLS[i % GATE_COLS.length], transparent: true, opacity: 0.85 });
+  const T = 0.16; // trim thickness — a flat outline on the sheet, not a structure
+  for (const s of [-1, 1]) {
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(T, d.h, 0.06), trimMat);
+    edge.position.set(s * (d.hw - T / 2), d.h / 2, 0);
+    grp.add(edge);
+  }
+  for (const s of [0, 1]) {
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(2 * d.hw, T, 0.06), trimMat);
+    edge.position.set(0, s === 0 ? T / 2 : d.h - T / 2, 0);
+    grp.add(edge);
+  }
+  // the multiplier print: its OWN plane of a fixed, readable size at
+  // GATE_LABEL_Y on the sheet — it does NOT stretch with the sheet's
+  // (now much taller) height, so it stays the size it was in v9.
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 176;
+  const c2 = cv.getContext('2d');
+  let fs = 118;
+  c2.font = '900 ' + fs + 'px sans-serif';
+  const tw = c2.measureText(d.label).width;
+  if (tw > 440) { fs = Math.floor(fs * 440 / tw); c2.font = '900 ' + fs + 'px sans-serif'; }
+  const bw = Math.min(cv.width - 24, c2.measureText(d.label).width + 90), bh = fs * 1.25 + 44;
+  c2.fillStyle = 'rgba(8,16,34,0.55)'; // contrast bed behind the digits
+  if (c2.roundRect) { c2.beginPath(); c2.roundRect((cv.width - bw) / 2, (cv.height - bh) / 2, bw, bh, 32); c2.fill(); }
+  else c2.fillRect((cv.width - bw) / 2, (cv.height - bh) / 2, bw, bh);
+  c2.textAlign = 'center'; c2.textBaseline = 'middle';
+  c2.lineWidth = 15; c2.strokeStyle = 'rgba(10,20,40,0.9)';
+  c2.strokeText(d.label, cv.width / 2, cv.height / 2);
+  c2.fillStyle = '#ffffff'; c2.fillText(d.label, cv.width / 2, cv.height / 2);
+  const labelTex = new THREE.CanvasTexture(cv);
+  labelTex.minFilter = THREE.LinearFilter; labelTex.generateMipmaps = false;
+  const labelPlane = new THREE.Mesh(new THREE.PlaneGeometry(2 * d.hw, 2 * d.hw * cv.height / cv.width),
+    new THREE.MeshBasicMaterial({ map: labelTex, transparent: true, depthWrite: false, side: THREE.FrontSide }));
+  labelPlane.position.set(0, Math.min(GATE_LABEL_Y, d.h - 3), 0.05); // flush on the home side of the sheet
+  labelPlane.renderOrder = 2;
+  grp.add(labelPlane);
+  grp.position.set(d.x, 0, d.z);
+  grp.lookAt(0, 0, 0); // face home plate
+  return { grp, curtainMat };
+}
+function disposeGate(g) {
+  scene.remove(g.grp);
+  g.grp.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+  });
+}
+/* Deal a fresh layout: the eleven multipliers shuffled onto random
+   positions in fair ground. Constraints: inside the foul lines with
+   margin (|angle| <= 40deg), comfortably inside the fence, at least
+   GATE_MIN_SEP between centres (relaxed only if sampling keeps
+   failing), and every sheet tall enough for its distance (above). */
+const GATE_MIN_SEP = 22;
+function layoutGates() {
+  for (const g of gates) disposeGate(g);
+  gates.length = 0;
+  const kinds = GATE_KINDS.slice();
+  for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = kinds[i]; kinds[i] = kinds[j]; kinds[j] = t; }
+  const placed = [];
+  kinds.forEach((kind, i) => {
+    let cand = null;
+    for (const sep of [GATE_MIN_SEP, 19, 16, 0]) {
+      for (let t = 0; t < 500 && !cand; t++) {
+        const ang = rand(-40, 40), rMax = Math.min(kind.band[1], fenceDist(ang) - 12);
+        if (rMax < kind.band[0]) continue;
+        const r = rand(kind.band[0], rMax), ar = ang * Math.PI / 180;
+        const x = r * Math.sin(ar), z = -r * Math.cos(ar);
+        if (placed.every(p => Math.hypot(p.x - x, p.z - z) >= sep)) cand = { x, z, r };
+      }
+      if (cand) break;
+    }
+    if (!cand) { const ang = -40 + i * 8, r = clamp(kind.band[0] + 6, 40, 95), ar = ang * Math.PI / 180; cand = { x: r * Math.sin(ar), z: -r * Math.cos(ar), r }; }
+    placed.push(cand);
+    const d = { x: cand.x, z: cand.z, k: kind.k, n: kind.n, label: kind.label, hw: rand(6.5, 8.0), h: Math.ceil(gateMinHeight(cand.r) * 2) / 2 };
+    const built = buildGateMesh(d, i);
+    scene.add(built.grp);
+    // plane basis: n = unit vector from the gate toward home, t = tangent
+    const r = Math.hypot(d.x, d.z) || 1;
+    const nx = -d.x / r, nz = -d.z / r;
+    gates.push({ ...d, grp: built.grp, curtainMat: built.curtainMat, flashT: 0, bit: 1 << i, nx, nz, tx: -nz, tz: nx });
+  });
+}
+// (the initial layout is dealt by layoutGates() in the boot block;
+// startGame() re-deals it for every play)
+// Did the ball's last segment (b.px.. -> b.x..) pass through gate gt?
+function gateCross(b, gt) {
+  const d0 = (b.px - gt.x) * gt.nx + (b.pz - gt.z) * gt.nz;
+  const d1 = (b.x - gt.x) * gt.nx + (b.z - gt.z) * gt.nz;
+  if (d0 === d1 || (d0 > 0 && d1 > 0) || (d0 < 0 && d1 < 0)) return false;
+  const k = d0 / (d0 - d1);
+  const cxp = b.px + (b.x - b.px) * k, cyp = b.py + (b.y - b.py) * k, czp = b.pz + (b.z - b.pz) * k;
+  const lat = (cxp - gt.x) * gt.tx + (czp - gt.z) * gt.tz;
+  return Math.abs(lat) <= gt.hw && cyp >= -0.05 && cyp <= gt.h;
+}
+
+/* ---------- batted balls + weight bank (golf v45 pattern) ---------- */
+const LIVE_CAP = 2500;
+/* batted-ball physics at REAL scale (v7 audit): gravity is the engine's
+   plain 9.8, drag is quadratic, and backspin Magnus lift is modelled —
+   with launch angles in the real 25-35° band this is what gives a deep
+   home run its real 5-6s hang time. (The x0.62 speed factor exists ONLY
+   in the pitch model; nothing scales batted-ball time or speed.) */
+const DRAG = 0.0050;
+const MAGNUS = 0.0022;
+const balls = [];
+let ballMesh = null, ballCap = 0;
+function makeBallMesh(cap) {
+  const geo = new THREE.SphereGeometry(BALL_R, cap > 1200 ? 6 : 10, cap > 1200 ? 5 : 8);
+  const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), cap);
+  m.frustumCulled = false;
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  m.count = 0;
+  return m;
+}
+function growBalls() {
+  const old = ballMesh;
+  ballCap = ballCap ? ballCap * 2 : 512;
+  ballMesh = makeBallMesh(ballCap);
+  scene.add(ballMesh);
+  if (old) { scene.remove(old); old.geometry.dispose(); old.material.dispose(); }
+}
+growBalls();
+const _dm = new THREE.Object3D();
+function syncBalls() {
+  let n = 0;
+  for (const b of balls) {
+    _dm.position.set(b.x, b.y, b.z);
+    _dm.rotation.set(0, 0, 0);
+    _dm.updateMatrix();
+    ballMesh.setMatrixAt(n++, _dm.matrix);
+  }
+  ballMesh.count = n;
+  ballMesh.instanceMatrix.needsUpdate = true;
+}
+function addBall(x, y, z, vx, vy, vz, gm, la, ev, da, w) {
+  balls.push({ x, y, z, px: x, py: y, pz: z, vx, vy, vz, gm: gm || 0, la, ev, da, w: w || 1, state: 'fly', result: -1, atRest: false });
+  if (balls.length >= ballCap) growBalls();
+  return balls[balls.length - 1];
+}
+function applyGate(b, gt) {
+  b.gm |= gt.bit;
+  const addW = gt.k === 'mul' ? b.w * (gt.n - 1) : gt.n;
+  if (addW <= 0) return;
+  // test probe: record the FIRST gate pass of any ball each game — the
+  // parent velocity around this call, so the rig can prove a gate pass
+  // leaves it untouched (see the gate-integrity test)
+  const probe = (!G.gateProbe) ? { pre: [b.vx, b.vy, b.vz], before: balls.length, spawns: [] } : null;
+  let spawned = 0;
+  while (spawned < addW && balls.length < LIVE_CAP) {
+    // Gates NEVER touch physics (the golf rule): the parent's velocity is
+    // not modified here at all, and spawned balls inherit the parent's
+    // CURRENT velocity vector — the old build rebuilt their velocity from
+    // the stale launch angle/speed, so spawns shot off in the original
+    // launch direction mid-flight and the stream visibly bent at the ring.
+    // v10 burst: the spawns FOUNTAIN out of the sheet — a speed-scaled fan
+    // (lateral jitter + an upward pop, positions jittered across the
+    // sheet) so a big gate visibly erupts. The fan stays narrow enough
+    // that every spawn still flies within ~6 degrees of the parent.
+    const spd = Math.hypot(b.vx, b.vy, b.vz) || 1;
+    const f = rand(0.96, 1.03);
+    addBall(b.x + gt.tx * rand(-0.4, 0.4), b.y + rand(-0.25, 0.25), b.z + gt.tz * rand(-0.4, 0.4),
+      b.vx * f + rand(-0.055, 0.055) * spd,
+      b.vy * f + rand(0.01, 0.07) * spd,
+      b.vz * f + rand(-0.055, 0.055) * spd,
+      b.gm, b.la, b.ev, b.da, 1);
+    spawned++;
+  }
+  const rem = addW - spawned;
+  if (rem > 0) {
+    if (b.state === 'done' && b.result >= 0) {
+      // the parent was already judged (a grounder that rolled through a
+      // ground frame after its first bounce): its leftover weight counts
+      // as extra copies of its OWN result — a judged ball cannot gain
+      // weight retroactively, its bases are already booked
+      G.abBases += b.result * rem;
+      G.abCnt[b.result] += rem;
+      if (b.result >= 1) G.abHits += rem;
+      if (b.result === 4) G.abHrs += rem;
+    } else b.w += rem; // overflow rides as weight on the parent ball
+  }
+  if (probe) {
+    for (let i = probe.before; i < balls.length; i++) probe.spawns.push([balls[i].vx, balls[i].vy, balls[i].vz]);
+    G.gateProbe = { pre: probe.pre, post: [b.vx, b.vy, b.vz], spawns: probe.spawns };
+  }
+  G.totalW += addW;
+  if (G.totalW > G.abPeak) { G.abPeak = G.totalW; if (G.abPeak > G.peak) G.peak = G.abPeak; }
+  gt.flashT = gt.n >= 50 ? 0.7 : 0.4; // jackpot gates flash longer
+  sfx.pop();
+  updateHud(addW);
+}
+function segPointDist(px, py, pz, ax, ay, az, bx, by, bz) {
+  const abx = bx - ax, aby = by - ay, abz = bz - az;
+  const l2 = abx * abx + aby * aby + abz * abz;
+  let t = l2 ? ((px - ax) * abx + (py - ay) * aby + (pz - az) * abz) / l2 : 0;
+  t = clamp(t, 0, 1);
+  const dx = px - (ax + abx * t), dy = py - (ay + aby * t), dz = pz - (az + abz * t);
+  return Math.hypot(dx, dy, dz);
+}
+/* landing judgment (RESEARCH simplified model) */
+function judgeBall(laDeg, dist, dirDeg) {
+  if (Math.abs(dirDeg) > 45) return 0; // foul territory
+  if (dist >= fenceDist(dirDeg)) return 4;
+  if (laDeg >= 50) return 0; // pop fly
+  if (laDeg < 10) return dist >= 28 ? 1 : 0; // grounder
+  if (laDeg < 25) return dist >= 55 ? 2 : dist >= 20 ? 1 : 0; // liner
+  return dist >= 85 ? 3 : dist >= 60 ? 2 : dist >= 40 ? 1 : 0; // fly
+}
+function resolveBall(b, result) {
+  b.result = result; b.state = 'done';
+  if (b === G.hero) G.heroLandT = G.flightT || 0; // hang time of the hero ball (audit)
+  // v11: a resolved ball is never removed — it rolls to a stop and stays
+  // where it stopped for the rest of the play (see the flight loop).
+  G.abBases += result * b.w;
+  G.abCnt[result] += b.w;
+  if (result >= 1) G.abHits += b.w;
+  if (result === 4) { G.abHrs += b.w; if (b === G.hero) sfx.hr(); }
+}
+function stepGroundBall(b, dt) {
+  // a grounder after its first bounce (v8, with fielders on the field):
+  // NOT judged yet. It rolls on the ground; an infielder can still field
+  // it (out), a ground gate can still multiply it, and it only becomes a
+  // hit once it gets through the infield, reaches the fence, or stops
+  // beyond the infield line — judged by the same simple model as before.
+  const hs0 = Math.hypot(b.vx, b.vz);
+  if (hs0 > 0) { // rolling friction, same model as the resolved-ball roll
+    const dec = 3.2 * dt + hs0 * 0.35 * dt;
+    const nh = Math.max(0, hs0 - dec);
+    if (nh <= 0) { b.vx = 0; b.vz = 0; } else { b.vx *= nh / hs0; b.vz *= nh / hs0; }
+  }
+  b.x += b.vx * dt; b.z += b.vz * dt; b.y = BALL_R; b.vy = 0;
+  if (G.gatesOn) for (const gt of gates) { // grounders roll through frames too
+    if (b.gm & gt.bit) continue;
+    if (gateCross(b, gt)) applyGate(b, gt);
+  }
+  const dist = Math.hypot(b.x, b.z), dir = dirDegOf(b.x, b.z);
+  if (G.defenseOn && tryFieldGroundBall(b)) return; // fielded -> out
+  const fd = fenceDist(dir);
+  if (dist >= 36 || dist >= fd - BALL_R - 0.05) { // through the infield (or to the wall)
+    if (dist > fd - BALL_R) { const rr = dist || 0.001; b.x *= (fd - BALL_R) / rr; b.z *= (fd - BALL_R) / rr; }
+    resolveBall(b, judgeBall(b.la, Math.hypot(b.x, b.z), dirDegOf(b.x, b.z)));
+    return;
+  }
+  if (Math.hypot(b.vx, b.vz) <= 0.01) { // died in the infield, unfielded
+    resolveBall(b, judgeBall(b.la, dist, dir));
+  }
+}
+function stepBall(b, dt) {
+  b.px = b.x; b.py = b.y; b.pz = b.z;
+  if (b.state === 'ground') { stepGroundBall(b, dt); return; }
+  const sp = Math.hypot(b.vx, b.vy, b.vz);
+  const sub = clamp(Math.ceil(sp * dt / 1.2), 1, 6), sdt = dt / sub;
+  for (let s = 0; s < sub; s++) {
+    const sx = b.x, sy = b.y, sz = b.z; // substep segment start (catch/gate tests)
+    const v = Math.hypot(b.vx, b.vy, b.vz);
+    b.vx += -DRAG * v * b.vx * sdt;
+    b.vy += (-9.8 - DRAG * v * b.vy) * sdt;
+    b.vz += -DRAG * v * b.vz * sdt;
+    // Magnus lift (backspin): acceleration in the vertical plane of the
+    // motion, perpendicular to the velocity — carries real drives
+    const vh = Math.hypot(b.vx, b.vz);
+    if (vh > 0.5) {
+      const hx = b.vx / vh, hz = b.vz / vh;
+      const aR = MAGNUS * v * -b.vy, aY = MAGNUS * v * vh;
+      b.vx += aR * hx * sdt; b.vz += aR * hz * sdt; b.vy += aY * sdt;
+    }
+    b.x += b.vx * sdt; b.y += b.vy * sdt; b.z += b.vz * sdt;
+    if (b.state !== 'fly') continue;
+    // defense: a fielder whose glove is ON the ball's path takes it out of
+    // the air (the ball must actually reach the glove — see tryFlyCatch)
+    if (G.defenseOn && b.y < 2.9 && tryFlyCatch(b, sx, sy, sz)) return;
+    // fence crossing: radial distance passes the fence line
+    const rp = Math.hypot(b.px, b.pz), rn = Math.hypot(b.x, b.z);
+    const fd = fenceDist(dirDegOf(b.x, b.z));
+    if (rp < fd && rn >= fd) {
+      const k = (fd - rp) / Math.max(0.0001, rn - rp);
+      const yc = lerp(b.py, b.y, k);
+      if (yc >= 3.5) { resolveBall(b, 4); return; } // over the wall -> HR
+      if (Math.abs(dirDegOf(b.x, b.z)) <= 45.5) {
+        // below the top of the wall it does NOT pass through: it hits the
+        // fence. Judge it as an off-the-wall hit (never a HR by distance),
+        // put it back on the field side and bounce the radial velocity
+        // back into play; the visual stepper then drops and rolls it.
+        const dist = Math.hypot(b.x, b.z);
+        resolveBall(b, judgeBall(b.la, Math.min(dist, fd - 0.01), dirDegOf(b.x, b.z)));
+        const rr = Math.hypot(b.x, b.z) || 0.001, ux = b.x / rr, uz = b.z / rr;
+        const back = (fd - BALL_R - 0.03) / rr;
+        b.x *= back; b.z *= back; b.y = yc;
+        const vr = b.vx * ux + b.vz * uz;
+        if (vr > 0) { b.vx -= 1.35 * vr * ux; b.vz -= 1.35 * vr * uz; }
+        b.vy *= 0.55;
+        return;
+      }
+    }
+    // gates: rectangular ground frames — plane crossing inside the frame
+    if (G.gatesOn) for (const gt of gates) {
+      if (b.gm & gt.bit) continue;
+      if (gateCross(b, gt)) applyGate(b, gt);
+    }
+    // stands: a ball over the grandstand meets the tier step profile and
+    // lands ON the step it reaches — it can never pass through the tiers
+    const sY = standsSurfaceY(b.x, b.z);
+    if (sY >= 0 && b.vy < 0 && b.y <= sY + BALL_R) {
+      const pSY = standsSurfaceY(b.px, b.pz);
+      const fromAbove = b.py >= sY + BALL_R - 0.4;
+      // flying outward it can also strike a RISER face: it was above the
+      // previous (lower) tread a moment ago -> it drops at that riser's foot
+      const hitRiser = !fromAbove && pSY >= 0 && b.py >= pSY + BALL_R - 0.4;
+      if (fromAbove || hitRiser) {
+        if (hitRiser) { b.x = b.px; b.z = b.pz; }
+        const dist = Math.hypot(b.x, b.z);
+        resolveBall(b, judgeBall(b.la, dist, dirDegOf(b.x, b.z)));
+        b.y = (hitRiser ? pSY : sY) + BALL_R; b.vy = Math.abs(b.vy) * 0.42; b.vx *= 0.7; b.vz *= 0.7;
+        return;
+      }
+      if (pSY < 0) {
+        // came in low from outside, under the front wall's top edge: bounce
+        // back out onto the warning track instead of entering the structure
+        const rb = tierBaseR(dirDegOf(b.x, b.z));
+        const rr = Math.hypot(b.x, b.z) || 0.001;
+        const ux = b.x / rr, uz = b.z / rr;
+        const push = (rb - BALL_R - 0.05) / rr;
+        b.x *= push; b.z *= push;
+        const vr = b.vx * ux + b.vz * uz;
+        if (vr > 0) { b.vx -= 1.3 * vr * ux; b.vz -= 1.3 * vr * uz; }
+      } else {
+        // already inside the footprint below a tread (defensive): rest on it
+        const dist = Math.hypot(b.x, b.z);
+        resolveBall(b, judgeBall(b.la, dist, dirDegOf(b.x, b.z)));
+        b.y = sY + BALL_R; b.vy = Math.abs(b.vy) * 0.42; b.vx *= 0.7; b.vz *= 0.7;
+        return;
+      }
+    }
+    // first ground contact decides the result — EXCEPT grounders (v8):
+    // a la<10 ball is not judged at the bounce; it becomes a rolling
+    // 'ground' ball that an infielder can still field (see stepGroundBall)
+    if (b.y <= BALL_R && b.vy < 0) {
+      if (b.la < 10) {
+        b.state = 'ground';
+        G.defTimer = 0; // v13: claim assignment runs next frame, not up to 0.25s later — now that fielding requires the infielder to actually run to the ball, he needs every beat
+        b.y = BALL_R; b.vy = Math.abs(b.vy) * 0.42; b.vx *= 0.7; b.vz *= 0.7;
+        return;
+      }
+      const dist = Math.hypot(b.x, b.z);
+      resolveBall(b, judgeBall(b.la, dist, dirDegOf(b.x, b.z)));
+      b.y = BALL_R; b.vy = Math.abs(b.vy) * 0.42; b.vx *= 0.7; b.vz *= 0.7;
+      return;
+    }
+    if (b.y < -2 || rn > 220) { resolveBall(b, judgeBall(b.la, Math.hypot(b.x, b.z), dirDegOf(b.x, b.z))); return; }
+    b.px = b.x; b.py = b.y; b.pz = b.z;
+  }
+}
+
+
+/* ---------- fielders (v8): a real defense, 9 men including the pitcher ----------
+   Positions are the real ones. The pitcher (his figure already exists) and
+   the catcher play as STATIC fielders — they take balls hit at them but do
+   not chase; the other seven run. Behaviour is the real sequence: react,
+   run to the predicted landing/intercept point, and the catch counts only
+   when the ball actually reaches the glove (segment-to-glove distance).
+   Speeds are human (8.8m/s top sprint, real acceleration, a 0.10-0.20s
+   reaction beat that gates catching as well as running), so gap shots
+   and balls over heads still get through — this is not a perfect
+   defense. Fly reach is a full arm+glove span (1.0m, dive included);
+   a grounder is fielded only by a fielder who is actually there — the
+   claim holder who ran to the intercept, or a man the ball is hit
+   straight at (v13; the v9 path-distance-only rule let motionless
+   infielders "field" balls). Home runs are never caught (the ball is
+   gone). Each
+   multiplied ball is judged independently: a caught ball is out (0 bases)
+   and the rest still count. */
+const DEF_TOP_SPEED = 8.8; // real outfield sprint band
+function buildFielder() {
+  const root = new THREE.Group();
+  const UNI = 0xf5f5f5, JERSEY = 0x2456c8, TRIM = 0xffffff, CAP = 0x1e40af;
+  root.add(blobShadow(0.5));
+  const hips = new THREE.Group(); hips.position.y = 0.98; root.add(hips);
+  const pelvis = box(0.42, 0.26, 0.28, UNI); pelvis.position.y = -0.08; hips.add(pelvis);
+  const belt = box(0.44, 0.09, 0.30, 0x333333); belt.position.y = 0.07; hips.add(belt);
+  const legL = limb(0.085, 0.45, 0.068, 0.43, UNI, UNI); legL.g.position.set(0.11, 0.03, 0); hips.add(legL.g);
+  const legR = limb(0.085, 0.45, 0.068, 0.43, UNI, UNI); legR.g.position.set(-0.11, 0.03, 0); hips.add(legR.g);
+  for (const L of [legL, legR]) {
+    const sock = cyl(0.07, 0.07, 0.15, JERSEY, 8); sock.position.y = -0.32; L.mid.add(sock);
+    const shoe = box(0.12, 0.08, 0.26, 0x222222); shoe.position.set(0, -0.455, 0.03); L.end.add(shoe);
+  }
+  legL.g.rotation.x = 0.10; legL.mid.rotation.x = -0.18;
+  legR.g.rotation.x = -0.06; legR.mid.rotation.x = -0.14;
+  const torsoG = new THREE.Group(); torsoG.position.y = 0.98; root.add(torsoG);
+  const torso = box(0.38, 0.52, 0.26, JERSEY); torso.position.y = 0.30; torsoG.add(torso);
+  const stripe = box(0.395, 0.07, 0.275, TRIM); stripe.position.y = 0.40; torsoG.add(stripe);
+  const stripe2 = box(0.395, 0.07, 0.275, TRIM); stripe2.position.y = 0.17; torsoG.add(stripe2);
+  const headG = new THREE.Group(); headG.position.y = 0.64; torsoG.add(headG);
+  const head = sph(0.125, SKIN); head.position.y = 0.08; headG.add(head);
+  const cap = sph(0.132, CAP, 12, 6); cap.position.y = 0.115; cap.scale.y = 0.62; headG.add(cap);
+  const brim = box(0.15, 0.025, 0.16, CAP); brim.position.set(0, 0.125, 0.165); headG.add(brim);
+  const armL = limb(0.058, 0.30, 0.047, 0.28, JERSEY, SKIN); armL.g.position.set(0.245, 0.52, 0); torsoG.add(armL.g);
+  const armR = limb(0.058, 0.30, 0.047, 0.28, JERSEY, SKIN); armR.g.position.set(-0.245, 0.52, 0); torsoG.add(armR.g);
+  const glove = box(0.17, 0.21, 0.10, 0x8a5a28); glove.position.y = -0.06; armL.end.add(glove);
+  armL.g.rotation.x = -0.55; armL.mid.rotation.x = -0.5; // glove up in front, ready
+  armR.g.rotation.x = 0.15; armR.mid.rotation.x = -0.25;
+  return { root, hips, torsoG, headG, armL, armR, legL, legR };
+}
+/* The catcher (v10): a REAL receiving crouch, not a standing fielder —
+   a standing 1.75m man directly behind the plate filled the batting
+   camera's view of the strike zone. Deep squat: hips low, thighs
+   forward, shins folded back down to wide feet, chest protector leaning
+   over the knees, mask down — the top of the helmet sits at ~1.1m, so
+   the whole zone and the pitcher stay visible over and around him.
+   Built at natural scale from the same part sizes as the fielders (NO
+   1.75m rescale: that calibration is for STANDING figures). Local
+   space faces +z, like buildFielder. */
+function buildCatcher() {
+  const root = new THREE.Group();
+  const UNI = 0xf5f5f5, PROT = 0x37474f, TRIM = 0xffffff, DARK = 0x263238;
+  root.add(blobShadow(0.55));
+  const hips = new THREE.Group(); hips.position.y = 0.52; root.add(hips);
+  const pelvis = box(0.44, 0.24, 0.30, UNI); pelvis.position.y = -0.02; hips.add(pelvis);
+  const legL = limb(0.095, 0.45, 0.075, 0.43, UNI, UNI); legL.g.position.set(0.17, 0.02, 0.02); hips.add(legL.g);
+  const legR = limb(0.095, 0.45, 0.075, 0.43, UNI, UNI); legR.g.position.set(-0.17, 0.02, 0.02); hips.add(legR.g);
+  for (const L of [legL, legR]) {
+    const guard = box(0.16, 0.34, 0.05, PROT); guard.position.set(0, -0.20, 0.08); L.mid.add(guard); // shin guard
+    const shoe = box(0.12, 0.08, 0.27, 0x222222); shoe.position.set(0, -0.455, 0.02); L.end.add(shoe);
+  }
+  // the squat: thighs swing forward (knees up and out), shins fold back down
+  legL.g.rotation.set(-1.12, 0, 0.20); legL.mid.rotation.x = 1.82;
+  legR.g.rotation.set(-1.12, 0, -0.20); legR.mid.rotation.x = 1.82;
+  const torsoG = new THREE.Group(); torsoG.position.y = 0.52; torsoG.rotation.x = 0.42; root.add(torsoG);
+  const protector = box(0.46, 0.48, 0.30, PROT); protector.position.y = 0.22; torsoG.add(protector);
+  const padStripe = box(0.465, 0.08, 0.305, TRIM); padStripe.position.y = 0.33; torsoG.add(padStripe);
+  const headG = new THREE.Group(); headG.position.y = 0.43; torsoG.add(headG);
+  const head = sph(0.12, SKIN); head.position.y = 0.05; headG.add(head);
+  const helm = sph(0.13, 0x1e40af, 12, 6); helm.position.y = 0.085; helm.scale.y = 0.72; headG.add(helm);
+  const mask = box(0.21, 0.25, 0.03, DARK); mask.position.set(0, 0.05, 0.125); headG.add(mask); // face guard
+  for (const my of [0.11, 0.05, -0.01]) { const bar = box(0.21, 0.018, 0.018, DARK); bar.position.set(0, my, 0.145); headG.add(bar); }
+  const armL = limb(0.06, 0.30, 0.05, 0.28, PROT, SKIN); armL.g.position.set(0.26, 0.40, 0.02); torsoG.add(armL.g);
+  const armR = limb(0.06, 0.30, 0.05, 0.28, PROT, SKIN); armR.g.position.set(-0.26, 0.40, 0.02); torsoG.add(armR.g);
+  const mitt = box(0.22, 0.26, 0.13, 0x8a5a28); mitt.position.set(0, -0.07, 0.03); armL.end.add(mitt);
+  armL.g.rotation.x = -1.02; armL.mid.rotation.x = -0.38; // mitt out front, low — the receiving target
+  armR.g.rotation.x = 0.52; armR.mid.rotation.x = -0.55; // throwing hand tucked behind the hip
+  return { root, hips, torsoG, headG, armL, armR, legL, legR };
+}
+const FIELDER_DEFS = [
+  { name: 'C', x: 0, z: 1.9, move: false },
+  // v12: real standard infield positioning (vs a right-handed batter).
+  // Bases: 1B (19.4,-19.4), 2B (0,-38.8), 3B (-19.4,-19.4) on the 27.43m
+  // diamond. The old spots had 1B/3B in FRONT of their bases on the FOUL
+  // side of the 45-degree line, and 2B/SS shallow (32m) and in front of
+  // second base. Now: 1B/3B ~3m BEHIND the base and ~2.5m toward the
+  // middle, in fair ground; 2B/SS behind second base at the back edge of
+  // the infield (42-44m from home), split to either side of the bag.
+  { name: '1B', x: 19.8, z: -23.3, move: true },
+  { name: '2B', x: 11.0, z: -41.3, move: true },
+  { name: 'SS', x: -13.0, z: -41.8, move: true },
+  { name: '3B', x: -19.8, z: -23.3, move: true },
+  { name: 'LF', x: -50, z: -66, move: true },
+  { name: 'CF', x: 0, z: -86, move: true },
+  { name: 'RF', x: 50, z: -66, move: true },
+];
+const fielders = [];
+{ // the pitcher defends his mound as a static fielder (figure already built)
+  fielders.push({ name: 'P', fig: null, isPitcher: true, home: { x: 0.25, z: -18.44 }, x: 0.25, z: -18.44, vx: 0, vz: 0, speed: 0, move: false, claim: null, reactT: 0, catchCd: 0, diveT: 0, faceX: 0, faceZ: 1, runPh: 0 });
+  for (const d of FIELDER_DEFS) {
+    const isCatcher = d.name === 'C';
+    const fig = isCatcher ? buildCatcher() : buildFielder();
+    fig.root.position.set(d.x, 0, d.z);
+    scene.add(fig.root);
+    if (!isCatcher) { // the crouch is built at natural scale (see buildCatcher)
+      const h = figHeight(fig, null); // same 1.75m calibration as batter/pitcher
+      if (h > 0.01) fig.root.scale.setScalar(1.75 / h);
+    }
+    const ox = -d.x, oz = -d.z, ol = Math.hypot(ox, oz) || 1;
+    const f = { name: d.name, fig, home: { x: d.x, z: d.z }, x: d.x, z: d.z, vx: 0, vz: 0, speed: 0, move: d.move, claim: null, reactT: 0, catchCd: 0, diveT: 0, faceX: ox / ol, faceZ: oz / ol, runPh: rand(0, 6) };
+    fig.root.rotation.y = Math.atan2(f.faceX, f.faceZ);
+    fielders.push(f);
+  }
+}
+// the catcher's mitt sits LOW in his crouch (v10); everyone else's glove point is at 1.7
+function glovePos(f) { return { x: f.x + f.faceX * 0.35, y: f.name === 'C' ? 0.75 : 1.7, z: f.z + f.faceZ * 0.35 }; }
+// Fly catch: the ball's own substep segment must pass within glove reach
+// (1.0m = arm + glove + a dive's worth of body). A fielder still inside
+// his reaction beat cannot take anything — not even a ball through his
+// glove spot. If the ball lands beyond his reach, it lands.
+function tryFlyCatch(b, sx, sy, sz) {
+  for (const f of fielders) {
+    if (f.catchCd > 0 || f.reactT > 0) continue;
+    const gp = glovePos(f);
+    const d = segPointDist(gp.x, gp.y, gp.z, sx, sy, sz, b.x, b.y, b.z);
+    if (d < 1.0) {
+      if (d > 0.65 && f.speed > 3) f.diveT = 0.55; // he left his feet for it
+      b.caught = true; b.caughtBy = f.name;
+      G.caughtCount++;
+      f.catchCd = 1.5; f.claim = null; // a beat before he can play another ball
+      resolveBall(b, 0); // caught: out — this ball scores nothing
+      b.x = gp.x; b.y = gp.y; b.z = gp.z;
+      b.vx = 0; b.vy = 0; b.vz = 0;
+      b.holder = f; if (!f.holding) f.holding = b; // v10: the ball STAYS in this glove (see stepBallVisual)
+      return true;
+    }
+  }
+  return false;
+}
+// Grounder fielding (v13 rework — user: "内野手が動かない"): v9 judged
+// this PURELY by the distance between the ball's ground path and the
+// fielder's standing spot, so a grounder passing within reach of a
+// motionless infielder was "fielded" without him ever moving — the
+// claim/run system existed but the judgment never required it. Now the
+// mechanisms are unified with fly balls: the nearest infielder CLAIMS
+// the grounder and RUNS to the intercept point (assignFielders /
+// predictGroundTarget), and the fielding only counts when he is
+// actually there — either he is this ball's claim holder (he ran for
+// it) or the ball is right at his feet (hit straight at him, d < 0.5m:
+// he just bends down). A grounder passing 0.7m from a standing,
+// unengaged fielder now gets PAST him, as it should. The reach still
+// shrinks as the grounder gets hotter (0.95m toward 0.38m), and only
+// while the ball is still in the infield: once it is through (or
+// retrieved in the outfield) the hit stands.
+function tryFieldGroundBall(b) {
+  if (Math.hypot(b.x, b.z) >= 36.5) return false; // already through the infield
+  const sp = Math.hypot(b.vx, b.vz);
+  const reach = clamp(0.95 - Math.max(0, sp - 12) * 0.025, 0.38, 0.95);
+  for (const f of fielders) {
+    if (f.catchCd > 0 || f.reactT > 0) continue;
+    const d = segPointDist(f.x, 0, f.z, b.px, 0, b.pz, b.x, 0, b.z);
+    if (d < reach && (f.claim === b || d < 0.5)) {
+      b.caught = true; b.fielded = true; b.caughtBy = f.name;
+      G.caughtCount++;
+      f.catchCd = 1.0; f.claim = null;
+      resolveBall(b, 0);
+      // v10: fielded means PICKED UP — the ball goes into his glove and
+      // stays there, it does not sit on the ground at his feet
+      const gp = glovePos(f);
+      b.x = gp.x; b.y = gp.y; b.z = gp.z;
+      b.vx = 0; b.vz = 0; b.vy = 0;
+      b.holder = f; if (!f.holding) f.holding = b;
+      return true;
+    }
+  }
+  return false;
+}
+// Where will this fly ball come down to glove height? Replicates the
+// airborne physics exactly (no collisions). null = nobody can play it
+// (into the stands / over the fence deep).
+function predictFlyTarget(b) {
+  let x = b.x, y = b.y, z = b.z, vx = b.vx, vy = b.vy, vz = b.vz, t = 0;
+  const dt = 1 / 30;
+  for (let i = 0; i < 300; i++) {
+    const v = Math.hypot(vx, vy, vz);
+    vx += -DRAG * v * vx * dt; vy += (-9.8 - DRAG * v * vy) * dt; vz += -DRAG * v * vz * dt;
+    const vh = Math.hypot(vx, vz);
+    if (vh > 0.5) { const hx = vx / vh, hz = vz / vh; const aR = MAGNUS * v * -vy, aY = MAGNUS * v * vh; vx += aR * hx * dt; vz += aR * hz * dt; vy += aY * dt; }
+    x += vx * dt; y += vy * dt; z += vz * dt; t += dt;
+    if (y <= 1.7 && vy < 0) {
+      const r = Math.hypot(x, z), dg = dirDegOf(x, z);
+      if (Math.abs(dg) <= 50 && r > fenceDist(dg) + 3) return null;
+      return { x, z, t };
+    }
+    if (y <= 0) return null;
+  }
+  return null;
+}
+// Where can fielder f intercept this rolling grounder? First point on the
+// ball's (decelerating) path he can reach in time; else its stop point.
+function predictGroundTarget(b, f) {
+  let x = b.x, z = b.z, vx = b.vx, vz = b.vz;
+  const dt = 0.05;
+  let best = { x, z };
+  for (let i = 0; i < 90; i++) {
+    const hs = Math.hypot(vx, vz);
+    if (hs < 0.3) break;
+    const dec = 3.2 * dt + hs * 0.35 * dt, nh = Math.max(0, hs - dec);
+    vx *= nh / hs; vz *= nh / hs;
+    x += vx * dt; z += vz * dt;
+    best = { x, z };
+    const reach = DEF_TOP_SPEED * Math.max(0, i * dt - f.reactT) - 1.2;
+    if (reach > 0 && Math.hypot(x - f.x, z - f.z) <= reach) return { x, z };
+  }
+  return best;
+}
+/* v10 perf (the dopamine fix): with thousands of balls in the air,
+   predicting EVERY ball's landing for EVERY fielder every 0.25s was
+   the frame killer (tens of thousands of full trajectory integrations
+   per assignment round). Only the first DEF_EXAMINE unresolved balls
+   are considered — spawn order, i.e. the hero and the early stream,
+   the balls the 7 movers can actually engage (they can hold at most 7
+   claims anyway) — and each fly ball is predicted ONCE per round, the
+   target cached for the fielder loop. The catch JUDGMENT (radii,
+   speeds, cooldowns, the catch itself) is untouched. */
+const DEF_EXAMINE = 150;
+function assignFielders() {
+  const claimed = new Set();
+  for (const f of fielders) {
+    if (f.claim && (f.claim.state === 'done' || f.claim.caught)) f.claim = null;
+    if (f.claim) claimed.add(f.claim);
+  }
+  const cands = [];
+  let examined = 0;
+  for (const b of balls) {
+    if (examined >= DEF_EXAMINE) break;
+    if (b.caught || claimed.has(b)) continue;
+    if (b.state === 'fly') { examined++; const tg = predictFlyTarget(b); if (tg) cands.push({ b, t: tg.t, tg }); }
+    else if (b.state === 'ground') { examined++; cands.push({ b, t: 0.5, tg: null }); }
+  }
+  cands.sort((a, b2) => a.t - b2.t); // most urgent ball first
+  for (const c of cands) {
+    let bestF = null, bestD = 1e9;
+    for (const f of fielders) {
+      if (!f.move || f.claim || f.catchCd > 0) continue;
+      const tg = c.b.state === 'ground' ? predictGroundTarget(c.b, f) : c.tg;
+      if (!tg) continue;
+      const d = Math.hypot(tg.x - f.x, tg.z - f.z);
+      if (d < bestD) { bestD = d; bestF = f; }
+    }
+    if (bestF) { bestF.claim = c.b; claimed.add(c.b); }
+  }
+}
+function updateFielders(dt) {
+  const pf = fielders[0]; // the pitcher's entry tracks his figure
+  pf.x = pitcher.root.position.x; pf.z = pitcher.root.position.z;
+  const inFlight = G.phase === 'flight' && G.defenseOn;
+  if (inFlight) {
+    G.defTimer -= dt;
+    if (G.defTimer <= 0) { G.defTimer = 0.25; assignFielders(); }
+  }
+  for (const f of fielders) {
+    if (f.catchCd > 0) f.catchCd -= dt;
+    if (f.reactT > 0) f.reactT -= dt;
+    if (!f.move || !f.fig) continue;
+    let tx = f.home.x, tz = f.home.z, vmax = 4.2; // between plays: drift back home
+    // v10: a fielder holding a caught ball STAYS in the hold (glove up,
+    // ball in it) until the play ends — he neither drifts home nor chases
+    const holdingBall = !!(f.holding && balls.includes(f.holding));
+    if (holdingBall) { f.claim = null; tx = f.x; tz = f.z; }
+    if (inFlight && f.claim && f.reactT <= 0 && f.catchCd <= 0) {
+      const tg = f.claim.state === 'ground' ? predictGroundTarget(f.claim, f) : predictFlyTarget(f.claim);
+      if (tg) {
+        tx = tg.x; tz = tg.z; vmax = DEF_TOP_SPEED;
+        // never run through the fence: a ball landing just past it is
+        // played at the wall
+        const tr = Math.hypot(tx, tz), td = dirDegOf(tx, tz);
+        if (Math.abs(td) <= 46) { const lim = fenceDist(td) - 0.7; if (tr > lim) { tx *= lim / tr; tz *= lim / tr; } }
+      }
+    }
+    const dx = tx - f.x, dz = tz - f.z, dist = Math.hypot(dx, dz);
+    const want = dist > 0.35 ? Math.min(vmax, 2.2 + dist * 1.6) : 0;
+    if (dist > 0.05) {
+      const ux = dx / dist, uz = dz / dist;
+      f.vx += ux * 9 * dt; f.vz += uz * 9 * dt;
+      const ns = Math.hypot(f.vx, f.vz);
+      if (ns > want) { f.vx *= want / ns; f.vz *= want / ns; }
+    } else { f.vx *= 0.8; f.vz *= 0.8; }
+    f.x += f.vx * dt; f.z += f.vz * dt;
+    f.speed = Math.hypot(f.vx, f.vz);
+    if (f.speed > 0.6) { f.faceX = f.vx / f.speed; f.faceZ = f.vz / f.speed; }
+    else if (inFlight && f.claim) {
+      const bx = f.claim.x - f.x, bz = f.claim.z - f.z, bl = Math.hypot(bx, bz) || 1;
+      f.faceX = bx / bl; f.faceZ = bz / bl;
+    } else if (Math.hypot(f.home.x - f.x, f.home.z - f.z) < 0.4) {
+      const ox = -f.home.x, oz = -f.home.z, ol = Math.hypot(ox, oz) || 1;
+      f.faceX = ox / ol; f.faceZ = oz / ol;
+    }
+    const fig = f.fig;
+    fig.root.position.set(f.x, 0, f.z);
+    fig.root.rotation.y = Math.atan2(f.faceX, f.faceZ);
+    const sf = clamp(f.speed / DEF_TOP_SPEED, 0, 1);
+    f.runPh += dt * (4 + f.speed * 1.9);
+    const sw = Math.sin(f.runPh) * 0.62 * sf, sw2 = Math.sin(f.runPh + Math.PI) * 0.62 * sf;
+    fig.legL.g.rotation.x = sw; fig.legL.mid.rotation.x = Math.max(0, -sw) * 0.9 + 0.08;
+    fig.legR.g.rotation.x = sw2; fig.legR.mid.rotation.x = Math.max(0, -sw2) * 0.9 + 0.08;
+    // a diving catch pitches the whole body forward for a beat
+    let divePitch = 0;
+    if (f.diveT > 0) { f.diveT -= dt; divePitch = Math.sin(Math.min(1, Math.max(0, (0.55 - f.diveT) / 0.55)) * Math.PI) * 0.8; }
+    fig.torsoG.rotation.x = 0.16 * sf + divePitch;
+    fig.root.position.y = Math.abs(Math.sin(f.runPh)) * 0.05 * sf;
+    // glove arm: up toward the ball when camped under a fly
+    let gloveUp = -0.55, gloveBend = -0.5;
+    if (inFlight && f.claim && f.claim.state === 'fly' && f.speed < 1.2 &&
+        f.claim.y < 14 && Math.hypot(f.claim.x - f.x, f.claim.z - f.z) < 7) { gloveUp = -2.4; gloveBend = -0.25; }
+    if (f.diveT > 0) { gloveUp = -2.6; gloveBend = -0.15; } // full stretch on the dive
+    if (holdingBall) { // the hold: a caught fly is shown raised; a fielded grounder stays low in the glove
+      if (f.holding.fielded) { gloveUp = -0.75; gloveBend = -0.35; }
+      else { gloveUp = -2.55; gloveBend = -0.2; }
+    }
+    fig.armL.g.rotation.x += (gloveUp - fig.armL.g.rotation.x) * 0.35;
+    fig.armL.mid.rotation.x += (gloveBend - fig.armL.mid.rotation.x) * 0.35;
+    fig.armR.g.rotation.x = -sw * 0.55 + 0.15;
+    fig.armR.mid.rotation.x = -0.25;
+  }
+}
+function resetFieldersToBase() {
+  for (const f of fielders) {
+    f.claim = null; f.catchCd = 0; f.reactT = 0; f.diveT = 0; f.holding = null;
+    if (f.move) {
+      f.x = f.home.x; f.z = f.home.z; f.vx = 0; f.vz = 0; f.speed = 0;
+      const ox = -f.home.x, oz = -f.home.z, ol = Math.hypot(ox, oz) || 1;
+      f.faceX = ox / ol; f.faceZ = oz / ol;
+      if (f.fig) { f.fig.root.position.set(f.x, 0, f.z); f.fig.root.rotation.y = Math.atan2(f.faceX, f.faceZ); }
+    }
+  }
+}
+
+/* ---------- HUD / pops ---------- */
+function updateHud(jump) {
+  $('hudPts').textContent = points();
+  $('hudBases').textContent = G.totalBases + G.abBases;
+  $('hudBalls').textContent = G.totalW;
+  $('hudBallsBox').classList.toggle('hidden', G.phase !== 'flight');
+  // a big multiplication makes the counters visibly LEAP (the numbers
+  // themselves are written exactly, only the boxes bounce)
+  if (jump >= 10) for (const id of ['hudBallsBox', 'hudBasesBox']) {
+    const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  }
+}
+function showPop(txt, red, sub) {
+  const p = $('pop');
+  p.textContent = txt;
+  p.classList.toggle('red', !!red);
+  p.classList.remove('show'); void p.offsetWidth; p.classList.add('show');
+  const s = $('subPop');
+  if (sub) { s.textContent = sub; s.classList.remove('show'); void s.offsetWidth; s.classList.add('show'); }
+}
+
+/* ---------- flow ---------- */
+function clearBalls() { balls.length = 0; syncBalls(); }
+function startGame() {
+  // ONE pitch per game (like golf's one shot): title -> 1 pitch -> result.
+  G.name = cleanName($('nameIn').value || 'NONAME', 'NONAME') || 'NONAME';
+  storeSetS('bb_name', G.name);
+  G.totalBases = 0; G.hits = 0; G.hrs = 0; G.peak = 0; G.pitchCount = 0; G.endKind = '';
+  G.cnt = [0, 0, 0, 0, 0];
+  G.abBases = 0; G.abHits = 0; G.abHrs = 0; G.totalW = 0; G.abPeak = 0; G.abCnt = [0, 0, 0, 0, 0];
+  G.lastMainResult = -1; G.lastGrade = ''; G.caughtCount = 0;
+  $('titleScr').classList.add('hidden');
+  $('resultScr').classList.add('hidden');
+  $('hud').classList.add('on');
+  $('quitBtn').classList.add('on');
+  clearBalls();
+  layoutGates(); // v10: a fresh random gate layout for every play
+  startPitch();
+  updateHud();
+}
+function startPitch() {
+  G.pitchCount++;
+  G.hero = null; G.heroLast = null; G.heroDir = { x: 0, z: -1 }; G.gateProbe = null;
+  holdTp = null; holdTl = null; // fresh pitch: no landing framing to hold yet
+  // snap the camera straight back to the home view for the new pitch — a
+  // slow lerp across the stadium would still be travelling while the player
+  // is trying to aim at the release
+  camPos.set(0, 2.05, 5.9); camLook.set(-0.35, 1.15, -14);
+  G.phase = 'windup'; G.windT = 0; G.pitchT = 0;
+  G.stadiumView = false; G.stadiumTp = null; G.stadiumTl = null; G.stadiumAnim = null; // v14: every pitch starts in the batter view
+  G.swung = false; G.pendingHit = null; G.swingT = -1;
+  G.cursor.x = ZONE_CX; G.cursor.y = ZONE_CY; // cursor restarts at zone centre
+  drag = null;
+  crossFlashed = false; cellFlashIdx = -1; cellFlashT = 0;
+  for (const m of zoneCells) m.material.opacity = 0;
+  resetFieldersToBase(); // the defense takes its positions for the new pitch
+  clearBalls();
+  const type = pickPitchType();
+  const kmh = Math.round(rand(type.vMin, type.vMax));
+  // tx/ty = the desired plate-crossing point. v8: EVERY pitch passes
+  // through the strike zone (one of the 9 cells) — there are no balls off
+  // the plate. The target is sampled inside the zone with a small margin,
+  // and aimTrajectory's drift correction keeps the actual crossing there,
+  // so the 〇 marker's convergence point is always inside the zone too.
+  const tx = ZONE_CX + rand(-(ZONE_HW - 0.07), ZONE_HW - 0.07);
+  const ty = ZONE_CY + rand(-(ZONE_HH - 0.13), ZONE_HH - 0.13);
+  G.pitch = { type, kmh, tx, ty, traj: null, released: false };
+  G.pitchInfoShown = false; // speed/type are revealed only AFTER the pitch crosses
+  pitcher.pball.visible = true;
+  pitchBall.visible = false;
+  $('pitchChip').classList.remove('on');
+}
+/* v14: 球場を見る — the pre-pitch stadium overview. The gate layout is
+   re-dealt every play, so before the pitch the player can pull the
+   camera up behind home and read every gate's position and multiplier
+   at once. The framing fits ALL FOUR CORNERS of all 11 gate sheets
+   (plus home and the fence arc as anchors) with the same closed-form
+   fit the flight camera uses, on a home-side axis ~37 degrees up, at
+   the wider 62-degree FOV the view runs at. While the view is open
+   the windup is frozen (the pitch sequence does not progress), and
+   any tap simply returns to the batter view.
+   v15: entering the view also REWINDS the delivery — windT goes back
+   to 0 and the pitcher returns to the set position for the whole
+   visit, so after the tap back the full lead-in (set hold + motion)
+   runs again from the top. Coming back never finds the pitch
+   already on its way. */
+function enterStadiumView() {
+  const pts = [];
+  for (const gt of gates) {
+    for (const sy of [0, gt.h]) for (const sx of [-gt.hw, gt.hw]) pts.push({ x: gt.x + gt.tx * sx, y: sy, z: gt.z + gt.tz * sx });
+  }
+  pts.push({ x: 0, y: 0, z: 0 }, { x: -68.6, y: 3.5, z: -68.6 }, { x: 68.6, y: 3.5, z: -68.6 }, { x: 0, y: 3.5, z: -121 });
+  let cx = 0, cy = 0, cz = 0;
+  for (const p of pts) { cx += p.x; cy += p.y; cz += p.z; }
+  cx /= pts.length; cy /= pts.length; cz /= pts.length;
+  const EL = 0.60, CH = Math.sqrt(1 - EL * EL);
+  const dirx = 0, diry = EL, dirz = CH; // centre -> camera: behind home, above
+  const fx = -dirx, fy = -diry, fz = -dirz;
+  let rx = -fz, rz = fx;
+  const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+  const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+  const tanV = Math.tan(62 * Math.PI / 360), tanH = tanV * camera.aspect;
+  let D = 20;
+  for (const p of pts) {
+    const ox = p.x - cx, oy = p.y - cy, oz = p.z - cz;
+    const s = ox * dirx + oy * diry + oz * dirz;
+    const px2 = ox * rx + oz * rz;
+    const py2 = ox * ux + oy * uy + oz * uz;
+    const need = s + Math.max(Math.abs(px2) / tanH, Math.abs(py2) / tanV);
+    if (need > D) D = need;
+  }
+  D = D * 1.05 + 2;
+  G.stadiumTp = new THREE.Vector3(cx + dirx * D, cy + diry * D, cz + dirz * D);
+  G.stadiumTl = new THREE.Vector3(cx, cy, cz);
+  // v16: the entry is a TIME-BASED eased transition (see the camera
+  // follow block), not the per-frame lerp: the lerp's exponential tail
+  // kept the camera creeping for seconds after "arrival", and over the
+  // sub-pixel crowd dots / tier edges any residual motion reads as the
+  // whole stands crawling (user: 球場を見渡すとじゃわじゃわ). The
+  // eased move takes a fixed ~0.9s of game time and then the camera is
+  // EXACTLY on the target — numerically frozen while the view is open.
+  G.stadiumAnim = { t: 0, dur: 0.9, fp: camPos.clone(), fl: camLook.clone(), ff: camera.fov };
+  // v15: rewind the delivery — set position for the whole visit, and
+  // the full lead-in runs again once the player taps back
+  G.windT = 0;
+  applyPitcherPose(PITCH_KEYS[0]);
+  G.stadiumView = true;
+}
+function releasePitch() {
+  const p = G.pitch;
+  p.traj = aimTrajectory(p.type, p.kmh, p.tx, p.ty);
+  p.released = true;
+  $('stadiumBtn').classList.remove('on'); // v15: gone the instant the pitch is released
+  G.crossT = p.traj.crossT; G.crossX = p.traj.crossX; G.crossY = p.traj.crossY;
+  G.phase = 'pitch'; G.pitchT = 0;
+  pitcher.pball.visible = false;
+  pitchBall.visible = true;
+}
+// v8: the pitch readout (type + speed) appears only once the pitch has
+// crossed the plate — on the stadium BOARD (the main display, like a real
+// gun reading) and on the small HUD chip. Before the crossing neither
+// shows anything: the speed is not known until the ball is through.
+function revealPitchInfo() {
+  if (!G.pitch || G.pitchInfoShown) return;
+  G.pitchInfoShown = true;
+  const p = G.pitch;
+  G.boardText = p.type.name + ' ' + p.kmh + 'km/h';
+  if (drawBoardPitch) drawBoardPitch(p.type.name, p.kmh);
+  const chip = $('pitchChip');
+  chip.innerHTML = p.type.name + ' <span class="km">' + p.kmh + 'km/h</span>';
+  chip.classList.add('on');
+}
+function doSwing() {
+  if (G.phase !== 'pitch' || G.swung || !G.pitch || !G.pitch.released) return;
+  G.swung = true; G.swingT = 0;
+  const j = judgeSwing();
+  if (j.grade === 'whiff') { sfx.whiff(); return; } // ball continues past -> out
+  G.pendingHit = { at: G.pitchT + SWING_DELAY, grade: j.grade, err: j.err, dx: j.dx, dy: j.dy };
+}
+function executeHit() {
+  const h = G.pendingHit; G.pendingHit = null;
+  G.lastGrade = h.grade;
+  pitchBall.visible = false;
+  revealPitchInfo(); // contact at/before the crossing still earns its readout
+  if (h.grade === 'foul') { // grazed it: deflect into foul ground — one pitch only, game over
+    const pos = trajAt(G.pitch.traj, G.pitchT);
+    const fb = addBall(pos.x, pos.y, pos.z, (h.dx >= 0 ? 1 : -1) * rand(6, 10), rand(3, 6), rand(2, 5), 0, 20, 12, 50, 1);
+    fb.state = 'done'; fb.result = 0;
+    syncBalls();
+    sfx.whiff(); // v10: no pop — the result screen says ファウル
+    G.endKind = 'foul';
+    G.phase = 'between'; G.betweenT = 1.1; G.nextAction = () => showResult();
+    return;
+  }
+  const hp = h.fixed || hitParams(h.grade, h.err, h.dx, h.dy);
+  // the defense reacts to the crack of the bat (a human beat, then they run)
+  for (const f of fielders) { f.claim = null; f.reactT = rand(0.10, 0.20); }
+  G.defTimer = 0;
+  const pos = trajAt(G.pitch.traj, G.pitchT);
+  const lar = hp.la * Math.PI / 180, dar = hp.da * Math.PI / 180;
+  const b = addBall(pos.x, pos.y, pos.z,
+    hp.ev * Math.cos(lar) * Math.sin(dar), hp.ev * Math.sin(lar), -hp.ev * Math.cos(lar) * Math.cos(dar),
+    0, hp.la, hp.ev, hp.da, 1);
+  // the HERO ball: the flight camera follows THIS ball and no other
+  G.hero = b;
+  G.heroDir = { x: Math.sin(dar), z: -Math.cos(dar) };
+  G.heroLast = { x: b.x, y: b.y, z: b.z };
+  G.totalW = 1; G.abPeak = 1; if (G.peak < 1) G.peak = 1;
+  G.phase = 'flight'; G.flightEndT = 0; G.snapT = 0; G.flightT = 0; G.heroLandT = -1; G.heroTouchT = -1;
+  G.swarmC = null; G.swarmDist = 0; G.camAz = null; G.fdFloor = 0; G.camLock = null; G.fitQuiet = 0; // v12/v13: all-balls framing starts fresh
+  sfx.crack();
+  // v10: NO in-play pops at all — no grade call, no result label, no
+  // +N bases. Nothing is announced during play; the result screen's
+  // breakdown carries everything (v8 had already removed the in-flight
+  // commentary labels).
+  takeSnapshot();
+  updateHud();
+}
+function endGame(kind) { // 'whiff' | 'take' — the one pitch is gone, game over at 0
+  G.endKind = kind;
+  pitchBall.visible = false;
+  revealPitchInfo(); // the pitch has crossed by now; its readout stays up
+  sfx.out();
+  updateHud(); // v10: no pop — the result screen's title says 空振り/見逃し
+  G.phase = 'between'; G.betweenT = 1.3;
+  G.nextAction = () => showResult();
+}
+function endFlight() {
+  // fold the at-bat accumulators into the game totals — and CLEAR them.
+  // (v8 audit: the fold used to leave G.abBases in place while updateHud
+  // displays totalBases + abBases, so after the fold the HUD double-counted
+  // the whole at-bat: a lone double showed "+2塁打" in the pop but 塁打4
+  // on the HUD with 0 points. Pop, HUD, points and the result screen must
+  // all read the same number.)
+  G.totalBases += G.abBases; G.hits += G.abHits; G.hrs += G.abHrs;
+  for (let r = 1; r <= 4; r++) G.cnt[r] += G.abCnt[r];
+  G.abBases = 0; G.abHits = 0; G.abHrs = 0; G.abCnt = [0, 0, 0, 0, 0];
+  G.endKind = 'hit';
+  // the headline result is the HERO ball's — read it from the hero object
+  // itself, not balls[0] (spawned balls are judged on their own and the
+  // hero reference stays authoritative for the whole play)
+  const main = G.hero && G.hero.result !== undefined ? G.hero.result : (balls.length ? balls[0].result : 0);
+  G.lastMainResult = main;
+  if (main >= 1) sfx.hit();
+  updateHud(); // v10: no result pop here either — the breakdown on the result screen says it all
+  G.phase = 'between'; G.betweenT = 1.7;
+  G.nextAction = () => showResult();
+}
+function resTitleFor() {
+  if (G.endKind === 'whiff') return '空振り…';
+  if (G.endKind === 'take') return '見逃し…';
+  if (G.endKind === 'foul') return 'ファウル';
+  const p = points();
+  if (p >= 10) return '伝説の打線';
+  if (p >= 6) return '大爆発！';
+  if (p >= 3) return '打ちまくった！';
+  if (p >= 1) return '得点した！';
+  return 'あと一歩…';
+}
+function showResult() {
+  G.phase = 'result';
+  $('hud').classList.remove('on');
+  $('quitBtn').classList.remove('on');
+  $('pitchChip').classList.remove('on');
+  const p = points(), rs = rankScore();
+  $('resTitle').textContent = resTitleFor();
+  $('resScore').textContent = scorePhrase(); // v14: a solo HR headlines as ホームラン, not 1点
+  // v10: the breakdown is the ONLY place results are told (no in-play
+  // pops): hit counts by type, balls caught for outs, the final ball
+  // count, total bases — and the points are the big number above.
+  $('resRows').innerHTML =
+    '<div class="rrow2"><span>球種・球速</span><span>' + pitchLabel() + '</span></div>' +
+    '<div class="rrow2"><span>単打</span><span>' + G.cnt[1] + '本</span></div>' +
+    '<div class="rrow2"><span>二塁打</span><span>' + G.cnt[2] + '本</span></div>' +
+    '<div class="rrow2"><span>三塁打</span><span>' + G.cnt[3] + '本</span></div>' +
+    '<div class="rrow2"><span>本塁打</span><span>' + G.cnt[4] + '本</span></div>' +
+    '<div class="rrow2"><span>捕球アウト</span><span>' + G.caughtCount + '個</span></div>' +
+    '<div class="rrow2"><span>ボール数</span><span>' + G.totalW + '個</span></div>' +
+    '<div class="rrow2"><span>累計塁打</span><span>' + G.totalBases + '塁打</span></div>';
+  $('resultScr').classList.remove('hidden');
+  const best = storeGetN('bb_best', 0);
+  if (rs > best) {
+    storeSetS('bb_best', String(rs));
+    if (rs > storeGetN('bb_sub', -1)) submitScore(G.name, rs);
+  }
+  if (isSoloHR()) submitHr(G.name); // only a no-multiplication solo HR records this player under baseball_hr
+  takeSnapshot();
+}
+function showTitle() {
+  G.phase = 'title';
+  holdTp = null; holdTl = null; // back to the home (batter) view on the title screen
+  G.stadiumView = false; G.stadiumAnim = null;
+  clearBalls();
+  pitchBall.visible = false;
+  $('hud').classList.remove('on');
+  $('quitBtn').classList.remove('on');
+  $('pitchChip').classList.remove('on');
+  $('resultScr').classList.add('hidden');
+  $('titleScr').classList.remove('hidden');
+  const best = storeGetN('bb_best', 0);
+  $('bestLine').textContent = best > 0 ? 'ベスト: ' + Math.floor(best / 1000) + '点' : '';
+  applyPitcherPose(PITCH_KEYS[0]);
+  applyBatterPose(SWING_KEYS[0]);
+}
+async function loadRanking() {
+  const list = $('rankList');
+  list.classList.remove('hidden');
+  list.innerHTML = '<div class="rrow"><span>読み込み中…</span><span></span></div>';
+  G.name = cleanName($('nameIn').value || 'NONAME', 'NONAME') || 'NONAME';
+  const rows = await fetchRanking();
+  // verify-resend: if the DB does not hold my local best, send it again
+  const best = storeGetN('bb_best', 0);
+  if (best > 0 && (myDbScore === null || myDbScore < best)) {
+    submitScore(G.name, best);
+    const mine = rows.find(r => r.pid === playerId());
+    if (mine) mine.score = Math.max(mine.score, best);
+    else { rows.push({ name: G.name, score: best, pid: playerId() }); rows.sort((a, b) => b.score - a.score); }
+  }
+  const hrLine = hrPlayers === null ? '' : '<div class="rrow"><span>ホームラン</span><span>' + hrPlayers + '人</span></div>';
+  if (!rows.length) { list.innerHTML = hrLine + '<div class="rrow"><span>まだ記録がありません</span><span></span></div>'; return; }
+  list.innerHTML = hrLine + rows.slice(0, 20).map((r, i) =>
+    '<div class="rrow' + (r.pid === playerId() ? ' me' : '') + '"><span>' + (i + 1) + '. ' + sanitizeName(r.name || 'NONAME', 'NONAME') + '</span><span>' + Math.floor(r.score / 1000) + '点</span></div>').join('');
+}
+
+/* ---------- share ---------- */
+let snapshot = null;
+function takeSnapshot() {
+  try { snapshot = renderer.domElement.toDataURL('image/png'); } catch (e) {}
+}
+// v14 (user: 球種球速も表示): the ONE pitch this game was played against
+// — the same type name + display km/h the board and the HUD chip showed
+// (G.pitch is set once per game in startPitch and never changes).
+function pitchLabel() {
+  return G.pitch ? (G.pitch.type.name + ' ' + G.pitch.kmh + 'km/h') : '';
+}
+// v14 special case (user): a SOLO home run — the ball never multiplied
+// (peak ball count 1, no gate ever passed) and that single HR produced
+// exactly 1 point — is headlined 「ホームラン」, not 「1点」, on the
+// result score and in the share text/image. Every other case (0 points,
+// 2+, a multiplied 1 point, a non-HR 1 point) keeps the usual ○点.
+function isSoloHR() { return G.peak === 1 && points() === 1 && G.hrs >= 1; }
+function scorePhrase() { return isSoloHR() ? 'ホームラン' : points() + '点'; }
+function shareText() {
+  return '『インフレベースボール』で' + scorePhrase() + '決めた！（' + pitchLabel() + '／本塁打' + G.hrs + '本・最大ボール数' + G.peak + '個）\nhttps://sa008ta.github.io/inflation-baseball/ #インフレベースボール #ブラウザゲーム #インディーゲーム';
+}
+function buildShareImage() {
+  return new Promise(res => {
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1080;
+    const cx = cv.getContext('2d');
+    cx.fillStyle = '#1e3a8a'; cx.fillRect(0, 0, 1080, 1080);
+    const draw = img => {
+      if (img) { const s = Math.max(1080 / img.width, 1080 / img.height); cx.drawImage(img, (1080 - img.width * s) / 2, (1080 - img.height * s) / 2, img.width * s, img.height * s); }
+      const gr = cx.createLinearGradient(0, 700, 0, 1080);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.82)');
+      cx.fillStyle = gr; cx.fillRect(0, 700, 1080, 380);
+      cx.fillStyle = '#fff'; cx.textAlign = 'center';
+      cx.font = '900 62px "Hiragino Maru Gothic ProN", sans-serif';
+      cx.fillText('⚾ インフレベースボール', 540, 830);
+      cx.font = '900 96px "Hiragino Maru Gothic ProN", sans-serif';
+      cx.fillStyle = '#ffd94d';
+      cx.fillText(scorePhrase() + '決めた！', 540, 945);
+      cx.font = '700 38px "Hiragino Maru Gothic ProN", sans-serif';
+      cx.fillStyle = '#fff';
+      cx.fillText(pitchLabel() + '／本塁打 ' + G.hrs + '本・最大ボール数 ' + G.peak + '個', 540, 1020);
+      cv.toBlob(b => res(b), 'image/png');
+    };
+    if (snapshot) { const img = new Image(); img.onload = () => draw(img); img.onerror = () => draw(null); img.src = snapshot; }
+    else draw(null);
+  });
+}
+async function doShare() {
+  try {
+    const blob = await buildShareImage();
+    const file = new File([blob], 'inflation-baseball.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: shareText() }); return; }
+    if (navigator.share) { await navigator.share({ text: shareText() }); return; }
+    throw 0;
+  } catch (e) {
+    window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText()), '_blank');
+  }
+}
+
+/* ---------- input: ABSOLUTE tap/drag — the touched point IS the cursor
+   position (projected onto the zone plane); release swings. A plain tap
+   therefore judges at exactly the spot that was pressed. ---------- */
+let drag = null;
+const _ray = new THREE.Raycaster();
+const _ndc = new THREE.Vector2();
+const _zonePlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0); // z = 0 plane
+function zonePoint(e) {
+  _ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  _ray.setFromCamera(_ndc, camera);
+  const pt = new THREE.Vector3();
+  return _ray.ray.intersectPlane(_zonePlane, pt) ? pt : null;
+}
+function cursorToPoint(pt) {
+  G.cursor.x = clamp(pt.x, ZONE_CX - ZONE_HW - 0.37, ZONE_CX + ZONE_HW + 0.37);
+  G.cursor.y = clamp(pt.y, ZONE_CY - ZONE_HH - 0.15, ZONE_CY + ZONE_HH + 0.30);
+}
+addEventListener('pointerdown', e => {
+  if (e.target.closest('button, input, a, .card')) return;
+  // v14: a tap in the stadium view ONLY returns to the batter view —
+  // it never places the meet cursor and never starts a drag/swing.
+  // v15: windT was rewound to 0 on entry, so the full lead-in runs
+  // again from here — the pitch is never already on its way back.
+  if (G.stadiumView) { G.stadiumView = false; G.stadiumAnim = null; drag = null; return; }
+  ac();
+  if (G.phase !== 'windup' && G.phase !== 'pitch') return;
+  const pt = zonePoint(e);
+  if (!pt) return;
+  drag = { id: e.pointerId };
+  cursorToPoint(pt); // pressed spot becomes the judgment point immediately
+});
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const pt = zonePoint(e);
+  if (!pt) return;
+  cursorToPoint(pt); // absolute follow: cursor sits under the finger
+});
+addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  drag = null;
+  doSwing(); // releasing the finger is the swing
+});
+addEventListener('pointercancel', () => { drag = null; });
+addEventListener('keydown', e => { if (e.key === ' ' && !e.repeat) { e.preventDefault(); doSwing(); } });
+$('startBtn').addEventListener('click', () => { sfx.ui(); ac(); startGame(); });
+$('retryBtn').addEventListener('click', () => { sfx.ui(); startGame(); });
+$('toTitleBtn').addEventListener('click', () => { sfx.ui(); showTitle(); });
+$('quitBtn').addEventListener('click', () => { sfx.ui(); showTitle(); });
+$('shareBtn').addEventListener('click', () => { doShare(); });
+$('rankBtn').addEventListener('click', () => { sfx.ui(); loadRanking(); });
+$('stadiumBtn').addEventListener('click', () => {
+  // pre-pitch only: once the pitch is released the button is gone
+  if (G.phase === 'windup' && G.pitch && !G.pitch.released && !G.stadiumView) { sfx.ui(); ac(); enterStadiumView(); }
+});
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ---------- camera + main loop ---------- */
+const clock = new THREE.Clock();
+const camPos = new THREE.Vector3(0, 2.05, 5.9);
+const camLook = new THREE.Vector3(-0.35, 1.15, -14);
+// v6: once the ball lands, the camera STAYS at the landing-spot framing.
+// (v5 flew it back to the batter view during the 'between' pause before the
+// result screen — the user said that final move to the batter is not needed.)
+let holdTp = null, holdTl = null;
+const _cv = new THREE.Vector3(); // v12: scratch for the containment pass
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 1 / 30);
+  const tNow = clock.elapsedTime;
+
+  updateFielders(dt); // fielders react/run/return in every phase
+  // v14: the 球場を見る button lives only in the pre-pitch batter view;
+  // in the stadium view the hint chip replaces it
+  // v15: the stadium button exists only before the release — the
+  // moment the pitch is released it is gone for the rest of the at-bat
+  $('stadiumBtn').classList.toggle('on', G.phase === 'windup' && !G.stadiumView && G.pitch && !G.pitch.released);
+  $('viewHint').classList.toggle('on', !!G.stadiumView);
+  if (G.phase === 'windup' && !G.stadiumView) {
+    G.windT += dt;
+    // v15: pose-time lags windT by the set-position hold (WIND_HOLD)
+    const poseT = Math.min(Math.max(G.windT - WIND_HOLD, 0), 1.55);
+    applyPitcherPose(poseAt(PITCH_KEYS, poseT));
+    if (poseT >= 1.32 && !G.pitch.released) releasePitch();
+  } else if (G.phase === 'pitch') {
+    G.pitchT += dt;
+    if (!crossFlashed && G.pitchT >= G.crossT) { flashCrossCell(); revealPitchInfo(); }
+    const pos = trajAt(G.pitch.traj, G.pitchT);
+    pitchBall.position.set(pos.x, pos.y, pos.z);
+    if (G.pendingHit && G.pitchT >= G.pendingHit.at) executeHit();
+    else if (!G.swung && G.pitchT > G.crossT + 0.3) endGame('take');
+    else if (G.swung && !G.pendingHit && G.pitchT > G.crossT + 0.35) endGame('whiff');
+  } else if (G.phase === 'flight') {
+    G.flightT = (G.flightT || 0) + dt;
+    let anyMoving = false;
+    for (let i = balls.length - 1; i >= 0; i--) {
+      const b = balls[i];
+      if (b.state === 'fly' || b.state === 'ground') {
+        stepBall(b, dt);
+        if (b.state === 'fly') anyMoving = true;
+        else if (b.state === 'ground' && Math.hypot(b.vx, b.vz) > 0.01) anyMoving = true;
+        // (a ball resolved by this step is handled as 'done' from next frame)
+      }
+      else if (b.caught) {
+        stepBallVisual(b, dt); // pinned in the holder's glove for the whole play (v10)
+      }
+      else if (!b.atRest) {
+        // v11: a resolved ball is NEVER removed during the play. It
+        // bounces/rolls to a stop and then stays exactly where it
+        // stopped — on the grass, at the fence, on a stands tier — for
+        // the rest of the play and behind the result screen. Once it is
+        // fully at rest it drops out of the physics step (it is still
+        // drawn every frame), so a field covered in stopped balls
+        // costs no physics time.
+        stepBallVisual(b, dt);
+        if (ballAtRest(b)) b.atRest = true;
+        else anyMoving = true;
+      }
+    }
+    syncBalls();
+    for (const gt of gates) {
+      if (gt.flashT > 0) { gt.flashT -= dt; gt.curtainMat.opacity = GATE_FILL_OP + Math.max(0, gt.flashT) * 1.8; }
+    }
+    G.snapT += dt;
+    if (G.snapT > 0.8) { G.snapT = 0; takeSnapshot(); }
+    // the play ends only when every ball has rolled to a complete stop —
+    // not at the landing instant — and the result follows the stop
+    if (!anyMoving) { G.flightEndT += dt; if (G.flightEndT > 0.4) endFlight(); }
+    else G.flightEndT = 0;
+  } else if (G.phase === 'between') {
+    // v11: balls are never removed here either — they settle during the
+    // pause and stay on the field behind the result screen.
+    for (const b of balls) {
+      if (b.caught) stepBallVisual(b, dt);
+      else if (!b.atRest) { stepBallVisual(b, dt); if (ballAtRest(b)) b.atRest = true; }
+    }
+    syncBalls();
+    G.betweenT -= dt;
+    if (G.betweenT <= 0 && G.nextAction) { const f = G.nextAction; G.nextAction = null; f(); }
+  }
+  // batter swing animation
+  if (G.swingT >= 0) {
+    G.swingT += dt;
+    applyBatterPose(poseAt(SWING_KEYS, Math.min(G.swingT, 0.55)));
+    if (G.swingT > 0.75) { G.swingT = -1; }
+  } else if (G.phase === 'pitch') {
+    // loaded pose while the pitch comes in (hands back, front foot striding)
+    applyBatterPose({ ...poseAt(SWING_KEYS, 0.05), batX: 0.42 + Math.sin(tNow * 2.3) * 0.03 });
+  } else if (G.phase === 'windup') {
+    applyBatterPose({ ...SWING_KEYS[0], rotY: 0.30 + Math.sin(tNow * 2.1) * 0.03, batX: 0.30 + Math.sin(tNow * 2.3) * 0.04 });
+  } else if (G.phase === 'title') {
+    applyBatterPose({ ...SWING_KEYS[0], rotY: 0.30 + Math.sin(tNow * 2.1) * 0.03, batX: 0.30 + Math.sin(tNow * 2.3) * 0.04 });
+  }
+  // cell flash fade (broadcast pitch-location marker)
+  if (cellFlashT > 0) {
+    cellFlashT -= dt;
+    if (cellFlashIdx >= 0) zoneCells[cellFlashIdx].material.opacity = Math.max(0, cellFlashT / 0.6) * 0.30;
+    if (cellFlashT <= 0 && cellFlashIdx >= 0) { zoneCells[cellFlashIdx].material.opacity = 0; cellFlashIdx = -1; }
+  }
+  // meet cursor follows its state; visible only while a pitch is live
+  cursorGrp.position.set(G.cursor.x, G.cursor.y, 0.02);
+  const showCur = (G.phase === 'windup' || G.phase === 'pitch') && !G.stadiumView; // v14: no cursor/zone floating over the stadium view
+  cursorGrp.visible = showCur;
+  zoneFrame.visible = showCur;
+  // predicted crossing marker: live only while the pitch is in flight. The
+  // raw prediction for a big breaking ball can start well outside the zone
+  // (that IS the break amount), so the DISPLAY is clamped to a window around
+  // the zone — it slides in and converges exactly as the break takes hold.
+  if (G.phase === 'pitch') {
+    const pc = predictedCross();
+    if (pc) {
+      crossMark.position.set(clamp(pc.x, ZONE_CX - 1.3, ZONE_CX + 1.3), clamp(pc.y, 0.05, 2.3), 0.04);
+      crossMark.visible = true;
+    }
+    else crossMark.visible = false;
+  } else crossMark.visible = false;
+  // debug pose/camera hold (used by the pose-capture rig via ?dbg)
+  if (window.__POSE_HOLD) {
+    if (window.__POSE_HOLD.p) applyPitcherPose(window.__POSE_HOLD.p);
+    if (window.__POSE_HOLD.b) applyBatterPose(window.__POSE_HOLD.b);
+  }
+  // camera — during flight, frame ALL the balls (v12), steadied in v13.
+  // The look target is the smoothed centre of every live ball and the
+  // camera sits at whatever distance makes the whole spread fit the
+  // portrait frame — as the swarm widens, the camera pulls back toward
+  // HOME and climbs; as it settles, it eases back in very slowly. The
+  // hero still decides the RESULT (endFlight reads the hero object) —
+  // only the camera changed. The last fit of the flight is held through
+  // 'between' and the result screen, with every stopped ball in it.
+  // v13 changes (user: the flight camera ぶるぶる trembled, and it must
+  // never swing around to the stands side):
+  //  * azimuth is anchored to the HOME->centroid axis, smoothed with a
+  //    deadband. (v12 rode the hero's travel direction; when the hero
+  //    bounced off the fence and rolled back, that direction flipped
+  //    and the camera swung past the swarm to the stands side, looking
+  //    back at home. On the home axis that cannot happen.)
+  //  * every target (centroid, azimuth, fit distance) carries a
+  //    deadband and asymmetric easing — widen brisk, narrow very slow —
+  //    and the camera follows with matching asymmetric lerps. (v12
+  //    stacked a flat lerp + an extra "pull back NOW" lerp + the
+  //    containment pass's direct rescale; the rescale and the lerp
+  //    fought into a limit cycle — the visible trembling.)
+  //  * the containment pass no longer wins the fight: when it has to
+  //    push the camera out, it also raises G.fdFloor so the TARGET
+  //    moves out to the corrected distance and stays there. The lerp
+  //    therefore never drags the camera back into the violation it
+  //    just escaped.
+  //  * FINAL pass (mixed stands/field case): the distance is a pure
+  //    peak-hold (monotonic, never narrows mid-play) and once the
+  //    spread peaks the whole framing locks — see the distance block.
+  //  * a distance floor keeps the camera on the home side of the fence
+  //    line even when the centroid itself sits in the stands.
+  let tp, tl;
+  if (G.phase === 'flight' && G.hero) {
+    const h = G.hero;
+    if (balls.includes(h)) G.heroLast = { x: h.x, y: h.y, z: h.z };
+    // centroid of every live ball (balls are never removed mid-play
+    // since v11, so the swarm only ever grows/shrinks by motion)
+    let cx = 0, cy = 0, cz = 0, nb = 0;
+    for (const b of balls) { cx += b.x; cy += b.y; cz += b.z; nb++; }
+    if (nb) { cx /= nb; cy /= nb; cz /= nb; } else { cx = G.heroLast.x; cy = G.heroLast.y; cz = G.heroLast.z; }
+    if (!G.swarmC) G.swarmC = { x: cx, y: cy, z: cz };
+    const sc = G.swarmC;
+    if (G.camLock) {
+      // v13 final: the framing is LOCKED (see the distance block) —
+      // the centroid no longer moves at all for the rest of the play
+      sc.x = G.camLock.x; sc.y = G.camLock.y; sc.z = G.camLock.z;
+    } else {
+      // deadband: sub-0.3m centroid drift (single-ball noise) does not
+      // move the target at all; real moves (gate spawns, the whole
+      // swarm travelling) are far larger and pass straight through
+      const cdx = cx - sc.x, cdy = cy - sc.y, cdz = cz - sc.z;
+      if (cdx * cdx + cdy * cdy + cdz * cdz > 0.09) { sc.x += cdx * 0.15; sc.y += cdy * 0.15; sc.z += cdz * 0.15; }
+    }
+    // camera azimuth: the HOME->centroid axis, smoothed. Seeded from
+    // the launch direction (which IS the home->ball axis at contact).
+    if (!G.camAz) { const ia = G.heroDir || { x: 0, z: -1 }; G.camAz = { x: ia.x, z: ia.z }; }
+    const az = G.camAz;
+    if (G.camLock) { az.x = G.camLock.ax; az.z = G.camLock.az; } // locked: the axis is frozen too
+    const scR = Math.hypot(sc.x, sc.z);
+    if (!G.camLock && scR > 6) { // near home the axis is meaningless; hold the last one
+      const nx = sc.x / scR, nz = sc.z / scR;
+      // deadband ~2 degrees and a VERY slow turn (0.015/frame): the
+      // azimuth rides a ~150m lever arm, so chasing the centroid's
+      // burst-by-burst wobble (each gate spawn teleports the raw
+      // centroid metres sideways) swings the camera metres per frame
+      // and alternates direction — a tremble of its own. Sustained
+      // migration of the swarm still turns it; transients cannot.
+      if (nx * az.x + nz * az.z < 0.99939) {
+        az.x += (nx - az.x) * 0.015; az.z += (nz - az.z) * 0.015;
+        const al = Math.hypot(az.x, az.z) || 1; az.x /= al; az.z /= al;
+      }
+    }
+    // camera offset: from the centroid back toward home, tilted up
+    // ~27 degrees (the old chase cam's stance, on the home axis)
+    const EL = 0.454, CH = Math.sqrt(1 - EL * EL);
+    const dirx = -az.x * CH, diry = EL, dirz = -az.z * CH;
+    // exact frame fit, closed form. Decompose every ball's offset from
+    // the centre into an along-axis part s (+ toward the camera) and
+    // perpendicular parts (px, py) on the camera's right/up axes: the
+    // smallest camera distance that puts that ball inside the frame is
+    // s + max(|px|/tanH, |py|/tanV), and the fit is the max over all
+    // balls. (An earlier iterative version projected balls with a
+    // scratch camera; balls on the camera side of the centre could sit
+    // BEHIND that lens, where project() mirrors them back into the
+    // frame and the fit stopped growing far too early — a 2,500-ball
+    // spread leaked hundreds of balls out of frame. The closed form
+    // handles camera-side balls exactly, via s.)
+    const fx = -dirx, fy = -diry, fz = -dirz; // forward: centre -> field
+    let rx = -fz, rz = fx; // right = f x world-up (y component is 0)
+    const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+    const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy; // up = right x forward
+    const tanV = Math.tan(camera.fov * Math.PI / 360), tanH = tanV * camera.aspect;
+    let D = 13;
+    for (const b of balls) {
+      const ox = b.x - sc.x, oy = b.y - sc.y, oz = b.z - sc.z;
+      const s = ox * dirx + oy * diry + oz * dirz;
+      const px2 = ox * rx + oz * rz;
+      const py2 = ox * ux + oy * uy + oz * uz;
+      const need = s + Math.max(Math.abs(px2) / tanH, Math.abs(py2) / tanV);
+      if (need > D) D = need;
+    }
+    D = D * 1.10 + 3.0; // margin for the camera's own smoothing lag
+    // HOME-SIDE floor: when the centroid itself sits beyond the fence
+    // line (balls resting in the stands), the camera distance must at
+    // least bring the camera back INSIDE the fence — the framing is
+    // earned by pulling toward home / climbing, never by following the
+    // balls past the fence. (Collinear approximation along the home
+    // azimuth; the 3m margin absorbs the azimuth smoothing lag.)
+    const fenceLim = fenceDist(dirDegOf(sc.x, sc.z)) - 3.0;
+    let dFloor = 12;
+    if (scR > fenceLim) dFloor = Math.max(dFloor, (scR - fenceLim) / CH);
+    // v13 FINAL (user, after the first v13 pass: "まだぶるぶるしてる。
+    // スタンドに入ったやつと入らなかったやつがある場合"): the mixed
+    // case — some balls stopping high/far on the stands tiers, others
+    // rolling to a stop on the field, each stop re-stepping the fit —
+    // still buzzed, because the distance could ease back IN between
+    // widen events (the fit deadband made it move in ~1.2m steps while
+    // the centroid drifted smoothly the other way: a sawtooth). Now:
+    //  * the required distance is MONOTONIC for the whole play — the
+    //    fit is a pure peak-hold over ALL balls (stopped ones stay in
+    //    the array, so the target set never changes membership), and
+    //    the containment floor never decays mid-play;
+    //  * once the spread has peaked (the fit has not grown for 1.2s)
+    //    and nothing is still flying hard, the framing LOCKS: the
+    //    centroid, azimuth and distance freeze (G.camLock), the camera
+    //    eases into that frame and does not move again while the last
+    //    balls settle. The containment pass can still widen a locked
+    //    frame — distance only, along the frozen axis.
+    const sdPeak = G.swarmDist || 0;
+    if (D > sdPeak) G.swarmDist = D;
+    // the peak-quiet timer tolerates sub-0.4% creep (the smoothed
+    // centroid still converging after the balls stop can inch D up
+    // without the spread actually growing); only a real widen event
+    // (a gate burst) resets it
+    if (D > sdPeak + Math.max(0.35, D * 0.004)) G.fitQuiet = 0;
+    else G.fitQuiet = (G.fitQuiet || 0) + dt;
+    if (G.fdFloor === undefined || G.fdFloor === null) G.fdFloor = 0;
+    if (G.fdFloor < D) G.fdFloor = D; // raised by the containment pass too; never decays mid-play
+    let fd = Math.max(G.swarmDist, G.fdFloor, dFloor, 12);
+    if (G.camLock) {
+      if (fd > G.camLock.fd) G.camLock.fd = fd; // a locked frame may only ever widen
+      fd = G.camLock.fd;
+    } else if ((G.fitQuiet || 0) >= 1.2) {
+      let fast = false;
+      for (const b of balls) { if (b.state === 'fly' && Math.hypot(b.vx, b.vy, b.vz) > 9) { fast = true; break; } }
+      if (!fast) G.camLock = { x: sc.x, y: sc.y, z: sc.z, ax: az.x, az: az.z, fd };
+    }
+    let px = sc.x + dirx * fd, py = sc.y + diry * fd, pz = sc.z + dirz * fd;
+    const csY = standsSurfaceY(px, pz); // never sink into the grandstand
+    if (csY >= 0 && py < csY + 3.2) py = csY + 3.2;
+    if (py < 2.2) py = 2.2;
+    tp = new THREE.Vector3(px, py, pz);
+    tl = new THREE.Vector3(sc.x, sc.y, sc.z);
+    holdTp = tp.clone(); holdTl = tl.clone(); // settle framing: the whole spread, at rest
+  }
+  // after the flight, keep the landing framing through 'between' and the
+  // result screen instead of travelling back to the batter
+  if (!tp && holdTp && (G.phase === 'flight' || G.phase === 'between' || G.phase === 'result')) {
+    tp = holdTp; tl = holdTl;
+    if (G.phase === 'result') {
+      // the result card covers the screen centre: aim below the spread
+      // centre so the balls ride up into the visible background strip
+      // above the card. The shift is a fixed FRACTION of the framing
+      // distance (v14: 0.38, uncapped — the v12 form min(5.2, d*0.18)
+      // matched the old single-ball framing at d~20 but its 5.2m cap
+      // made the shift negligible for a wide spread, leaving the balls
+      // hidden behind the card; 0.38 of distance reproduces the tuned
+      // small-case shift and scales to the big ones. If the tilt tips
+      // an edge ball out, the containment pass widens holdTp — its
+      // write-back keeps that one-directional.)
+      tl = new THREE.Vector3(holdTl.x, holdTl.y - (G.swarmDist || 13) * 0.38, holdTl.z);
+    }
+  }
+  if (G.stadiumView && G.stadiumTp) { tp = G.stadiumTp; tl = G.stadiumTl; } // v14: the stadium overview framing wins over the batter view
+  if (!tp) { tp = new THREE.Vector3(0, 2.05, 5.9); tl = new THREE.Vector3(-0.35, 1.15, -14); }
+  // asymmetric follow (v13): receding toward a wider framing is brisk,
+  // approaching a tighter one is slow — in BOTH the target smoothing
+  // above and this camera follow, so no pair of motions can set up the
+  // out-in-out limit cycle that trembled in v12.
+  let fovDrove = false; // v16: the stadium entry transition drives the FOV itself
+  if (G.stadiumView && G.stadiumAnim) {
+    // v16: eased, time-based stadium entry — smootherstep over a fixed
+    // duration, landing EXACTLY on the framing (position, look, FOV).
+    // Once it completes, nothing in this block moves the camera again
+    // while the view is open: the lerp below chases the very same
+    // fixed targets it is already on, so the frame is bit-stable and
+    // the far crowd dots stop crawling.
+    const an = G.stadiumAnim;
+    an.t += dt / an.dur;
+    const t = Math.min(an.t, 1), k = t * t * t * (t * (t * 6 - 15) + 10);
+    camPos.lerpVectors(an.fp, G.stadiumTp, k);
+    camLook.lerpVectors(an.fl, G.stadiumTl, k);
+    camera.fov = an.ff + (62 - an.ff) * k;
+    camera.updateProjectionMatrix();
+    fovDrove = true;
+    if (an.t >= 1) {
+      camPos.copy(G.stadiumTp); camLook.copy(G.stadiumTl);
+      camera.fov = 62; camera.updateProjectionMatrix();
+      G.stadiumAnim = null;
+    }
+  } else {
+    const receding = tp.distanceTo(tl) > camPos.distanceTo(camLook) + 0.05;
+    const kp = G.phase === 'flight' ? (receding ? 0.45 : 0.05) : G.phase === 'result' ? 0.15 : 0.08;
+    const kl = G.phase === 'flight' ? (receding ? 0.32 : 0.10) : G.phase === 'result' ? 0.15 : 0.08;
+    camPos.lerp(tp, kp);
+    camLook.lerp(tl, kl);
+    // v16: micro-snap — an exponential lerp never quite ARRIVES; the
+    // last centimetres of creep are invisible as motion but keep every
+    // sub-pixel detail (crowd dots, tier edges) shimmering. Within
+    // 2cm of the target, be there exactly.
+    if (camPos.distanceToSquared(tp) < 0.0004) camPos.copy(tp);
+    if (camLook.distanceToSquared(tl) < 0.0004) camLook.copy(tl);
+  }
+  // containment guarantee: whatever the smoothing lags are doing, the
+  // frame that actually renders must contain every ball. Project all
+  // balls through the REAL camera state (view-space, so balls behind
+  // the lens are seen as behind, not mirrored in); if any is outside,
+  // push the camera back along its own view axis — but v13 softens the
+  // step (sqrt of the full correction; the brisk recede-lerp closes
+  // the rest within a frame or two) and, crucially, raises G.fdFloor
+  // to the FULLY corrected distance, so from the next frame the TARGET
+  // itself satisfies containment and the lerp stops dragging the
+  // camera back in. One-directional, floor-backed: it cannot oscillate.
+  if (balls.length && (G.phase === 'flight' || G.phase === 'between' || G.phase === 'result')) {
+    const tanV2 = Math.tan(camera.fov * Math.PI / 360), tanH2 = tanV2 * camera.aspect;
+    for (let it = 0; it < 3; it++) {
+      camera.position.copy(camPos);
+      camera.lookAt(camLook);
+      camera.updateMatrixWorld(true);
+      let m = 0, behind = false;
+      for (const b of balls) {
+        _cv.set(b.x, b.y, b.z).applyMatrix4(camera.matrixWorldInverse);
+        if (_cv.z > -0.3) { behind = true; continue; }
+        const inv = 1 / -_cv.z;
+        const mm = Math.max(Math.abs(_cv.x * inv) / tanH2, Math.abs(_cv.y * inv) / tanV2);
+        if (mm > m) m = mm;
+      }
+      if (!behind && m <= 0.98) break;
+      const k = behind ? 1.35 : (m / 0.95) * 1.04;
+      // feed the correction into the floor in TARGET units: this
+      // frame's target distance (camLook->tp) scaled by the same k.
+      // (An earlier version used the ACTUAL camPos<->camLook distance,
+      // whose look-lag geometry overshot the target distance by tens
+      // of metres; the floor then decayed back through the fit and the
+      // target distance sawtoothed in/out between gate bursts.)
+      const full = tp.distanceTo(tl) * k;
+      if (G.phase === 'flight' && full > (G.fdFloor || 0)) G.fdFloor = full;
+      camPos.sub(camLook).multiplyScalar(Math.sqrt(k)).add(camLook);
+      // v13 final: in 'between'/'result' the follow lerp chases holdTp,
+      // not a live fit — so the correction must be written into holdTp
+      // as well, or the lerp drags the camera straight back into the
+      // violation and this pass fires again a few frames later (the
+      // mixed case's residual tremble lived HERE: ~10m leaps every ~3
+      // frames through the whole 'between' phase, traced 2026-12-09).
+      if (G.phase !== 'flight' && holdTp && tp === holdTp) holdTp.sub(tl).multiplyScalar(Math.sqrt(k)).add(tl);
+    }
+  }
+  // the flight camera opens up (38 -> 56) so the whole park spreads out
+  // around the ball in flight; the batting camera keeps its tight FOV 38.
+  // v13 final: while the held flight framing is on screen in
+  // 'between', the FOV STAYS at 56 — gliding back to 38 shrank the
+  // frame under a spread whose distance was fitted at 56, so edge
+  // balls kept falling out and the containment pass kept leaping the
+  // camera out against the lerp for the whole glide. (In 'result' the
+  // FOV returns to 38 — see the revision note at the fovT line.)
+  // (v13 final revision: the wide FOV is held through 'between' only.
+  //  On the RESULT screen it glides back to 38 as in v12 — at 56 the
+  //  settled spread sat too low in the frame and the hero ball ended
+  //  up hidden behind the result card. The holdTp write-back in the
+  //  containment pass keeps the narrowing glide fight-free: every
+  //  correction moves the held target out with the camera.)
+  const fovT = G.stadiumView ? 62 : (G.phase === 'flight' || (G.phase === 'between' && holdTp)) ? 56 : 38; // v14: the stadium view runs wider (62) so all 11 gates fit the portrait frame
+  if (!fovDrove && Math.abs(camera.fov - fovT) > 0.05) {
+    camera.fov += (fovT - camera.fov) * 0.07;
+    if (Math.abs(camera.fov - fovT) <= 0.05) camera.fov = fovT; // v16: land exactly, no residual scale error
+    camera.updateProjectionMatrix();
+  }
+  if (window.__CAM_HOLD) {
+    const c = window.__CAM_HOLD;
+    camera.position.set(c.x, c.y, c.z);
+    camera.lookAt(c.lx, c.ly, c.lz);
+  } else {
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
+  }
+  renderer.render(scene, camera);
+}
+// v11: a resolved ball counts as at rest only when it is both slow AND
+// in contact with its floor (the ground, or a stands tier over the
+// grandstand) — a ball at the apex of a bounce is slow for an instant
+// but is NOT at rest and must keep stepping.
+function ballAtRest(b) {
+  if (Math.hypot(b.vx, b.vy, b.vz) > 0.25) return false;
+  const sY = standsSurfaceY(b.x, b.z);
+  const floorY = (sY >= 0 ? sY : 0) + BALL_R;
+  return b.y <= floorY + 0.02;
+}
+function stepBallVisual(b, dt) {
+  // v10: a CAUGHT ball stays IN the glove — pinned to the holder's glove
+  // for the rest of the play. (Before this, a caught ball went through
+  // the gravity/bounce below like any resolved ball, so a fly catch
+  // visibly fell out of the glove and dropped to the ground.)
+  if (b.caught && b.holder) {
+    const gp = glovePos(b.holder);
+    b.x = gp.x; b.y = b.fielded ? 0.5 : gp.y; b.z = gp.z; b.px = b.x; b.py = b.y; b.pz = b.z; // v13: a fielded grounder stays LOW in the glove (picked up), a caught fly rides at glove height
+    b.vx = 0; b.vy = 0; b.vz = 0;
+    return;
+  }
+  // resolved balls: keep bouncing/rolling briefly, no judging
+  b.px = b.x; b.py = b.y; b.pz = b.z; // segment start for the gate test below
+  const v = Math.hypot(b.vx, b.vy, b.vz);
+  b.vx += -DRAG * v * b.vx * dt;
+  b.vy += (-9.8 - DRAG * v * b.vy) * dt;
+  b.vz += -DRAG * v * b.vz * dt;
+  b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+  // a judged ball can still multiply: a grounder whose hit already stands
+  // rolls through a ground frame and spawns fresh balls (the parent keeps
+  // its own result; the spawns are judged on their own)
+  if (G.gatesOn) for (const gt of gates) {
+    if (b.gm & gt.bit) continue;
+    if (gateCross(b, gt)) applyGate(b, gt);
+  }
+  // the floor is the ground — or the stands tier surface when the ball is
+  // over the grandstand, so a resolved HR ball comes to rest ON a step
+  // instead of sinking through the tiers and bouncing behind them
+  // resolved balls must not roll through the fence either (HR balls are
+  // already past it legitimately and are exempt)
+  if (b.result !== 4) {
+    const aDeg = dirDegOf(b.x, b.z);
+    if (Math.abs(aDeg) <= 45.5 && b.y < 3.4) {
+      const fd = fenceDist(aDeg), rr = Math.hypot(b.x, b.z) || 0.001;
+      const lim = fd - BALL_R - 0.03;
+      if (rr > lim) {
+        const ux = b.x / rr, uz = b.z / rr;
+        b.x = ux * lim; b.z = uz * lim;
+        const vr = b.vx * ux + b.vz * uz;
+        if (vr > 0) { b.vx -= 1.3 * vr * ux; b.vz -= 1.3 * vr * uz; }
+      }
+    }
+  }
+  const sY = standsSurfaceY(b.x, b.z);
+  const floorY = (sY >= 0 ? sY : 0) + BALL_R;
+  if (b.y < floorY) {
+    if (b === G.hero && G.heroTouchT < 0) G.heroTouchT = G.flightT || 0; // physical landing time (audit)
+    b.y = floorY;
+    // on the tiers, kill the bounce harder so a home-run ball visibly
+    // settles ON its step instead of still bouncing when it fades out
+    if (b.vy < -1.4) { b.vy = Math.abs(b.vy) * (sY >= 0 ? 0.22 : 0.42); b.vx *= (sY >= 0 ? 0.45 : 0.65); b.vz *= (sY >= 0 ? 0.45 : 0.65); }
+    else {
+      b.vy = Math.max(b.vy, 0);
+      // rolling friction, time-based: grass ~3.2 m/s^2, concrete tiers
+      // ~5.5 m/s^2, plus a proportional term — the ball rolls on and
+      // eases to a complete stop instead of freezing at first contact
+      const hs = Math.hypot(b.vx, b.vz);
+      if (hs > 0) {
+        const dec = (sY >= 0 ? 5.5 : 3.2) * dt + hs * 0.35 * dt;
+        const nh = Math.max(0, hs - dec);
+        if (nh < 0.22) { b.vx = 0; b.vz = 0; } else { b.vx *= nh / hs; b.vz *= nh / hs; }
+      }
+    }
+  }
+}
+// boot
+{
+  const saved = storeGetS('bb_name');
+  if (saved) $('nameIn').value = saved;
+  const best = storeGetN('bb_best', 0);
+  $('bestLine').textContent = best > 0 ? 'ベスト: ' + Math.floor(best / 1000) + '点' : '';
+  layoutGates(); // the title backdrop gets a dealt layout too
+  showTitle();
+  animate();
+}
+
+/* ---------- debug hooks ---------- */
+if (new URLSearchParams(location.search).has('dbg')) {
+  window.__G = {
+    G, balls, gates, PITCHES, startGame, showTitle, showResult, startPitch, doSwing,
+    shareText, buildShareImage, pitchLabel, isSoloHR, scorePhrase,
+    dims() { // in-engine scale audit, measured from the placed objects
+      const P = DIMREFS.plate.position, B = DIMREFS.bases, R = DIMREFS.rubber.position;
+      const d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+      const fb = new THREE.Box3().setFromObject(DIMREFS.fence);
+      return {
+        baseDist: d(P, B[0].position), baseDist12: d(B[0].position, B[1].position),
+        moundDist: d(P, R), fenceH: fb.max.y - fb.min.y,
+        fenceC: fenceDist(0), fencePole: fenceDist(45),
+        batterH: figHeight(batter, batter.batPivot), pitcherH: figHeight(pitcher, null),
+      };
+    },
+    judgeBall, fenceDist, judgeSwing, hitParams, applyGate, addBall, aimTrajectory,
+    standsSurfaceY, tierBaseR,
+    STAND: { n: TIER_N, depth: TIER_DEPTH, rise: TIER_RISE, y0: TIER_Y0, deg: STAND_DEG, totalDepth: TIER_N * TIER_DEPTH, topY: TIER_Y0 + (TIER_N - 1) * TIER_RISE },
+    ZONE: { cx: ZONE_CX, cy: ZONE_CY, hw: ZONE_HW, hh: ZONE_HH },
+    timeToPlate() { return (G.phase === 'pitch' && G.pitch) ? G.crossT - G.pitchT : 999; },
+    forceHit(ev, la, da) { // deterministic contact for tests: default ev 48, la 34, da 0 -> deep center HR (hang ~5.6s at real scale)
+      if (G.phase !== 'pitch') return false;
+      G.swung = true;
+      G.pendingHit = { at: G.pitchT + 0.01, grade: 'perfect', err: 0, fixed: { ev: ev || 48, la: la === undefined ? 34 : la, da: da || 0 } };
+      return true;
+    },
+    releasePitch, revealPitchInfo,
+    fieldersInfo() { return fielders.map(f => ({ name: f.name, x: f.x, z: f.z, home: { ...f.home }, move: f.move, claim: f.claim ? (f.claim.caughtBy || 'ball') : null, speed: Math.round(f.speed * 10) / 10 })); },
+    fielderHeight() { const f = fielders.find(f2 => f2.fig && f2.name !== 'C'); return f ? figHeight(f.fig, null) : 0; },
+    catcherTopY() { const f = fielders.find(f2 => f2.name === 'C'); if (!f || !f.fig) return 0; f.fig.root.updateWorldMatrix(true, true); return new THREE.Box3().setFromObject(f.fig.root).max.y; },
+    gloveOf(name) { const f = fielders.find(f2 => f2.name === name); return f ? glovePos(f) : null; },
+    gateMinHeight, layoutGates,
+    setDefense(on) { G.defenseOn = !!on; },
+    setGates(on) { G.gatesOn = !!on; },
+    batter, pitcher, camera, scene, renderer, LIVE_CAP,
+    CURSOR_R, CURSOR_CORE, cursorGrp, zoneFrame, zoneCells,
+    crossMark, predictedCross,
+    crossMarkPos() { return { x: crossMark.position.x, y: crossMark.position.y, visible: crossMark.visible }; },
+    cellFlash() { return { idx: cellFlashIdx, t: cellFlashT, done: crossFlashed }; },
+    applyBatterPose, applyPitcherPose, poseAt, PITCH_KEYS, SWING_KEYS,
+    setCursor(x, y) { G.cursor.x = x; G.cursor.y = y; },
+    worldToScreen(x, y, z) {
+      const v = new THREE.Vector3(x, y, z).project(camera);
+      return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+    },
+  };
+}
+</script>
+</body>
+</html>
