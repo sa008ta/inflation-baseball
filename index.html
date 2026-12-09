@@ -1041,8 +1041,10 @@ function judgeSwing() {
    Exit velocity is the grade's swing energy, taxed by the offset through
    the collision efficiency cos(asin(|offset| / patch)) — mishits off the
    edge of the patch lose speed exactly like real off-centre contact.
-   Spray: the horizontal centreline tilt sends the ball pull/opposite,
-   and swing timing (early -> pull, late -> opposite) adds on top.
+   Spray (v20, 打ち分け）: TIMING is the main driver — an early swing
+   pulls, a late swing goes opposite, just-timing goes to centre, a
+   continuous sweep of the timing offset (no steps, no bands). The
+   horizontal centreline tilt (contact point) only shades the result.
    Angles are a CONTINUOUS function of the offsets — no random bands. */
 const CONTACT_R = 0.30;   // game-scale R_ball + R_bat for the centreline angle
 const ATTACK_DEG = 7;     // the swing's attack angle (slight uppercut, ~ pitch descent)
@@ -1051,7 +1053,11 @@ function hitParams(grade, err, dx, dy) {
   const tiltY = Math.asin(clamp(dy / CONTACT_R, -1, 1)) * 180 / Math.PI;
   const la = clamp(ATTACK_DEG + 1.15 * tiltY, -8, 56);
   const tiltX = Math.asin(clamp(dx / CONTACT_R, -1, 1)) * 180 / Math.PI;
-  const da = clamp(0.85 * tiltX + clamp((err || 0) * 150, -28, 28), -52, 52);
+  // v20: timing-first spray — 400deg/s of timing offset, capped at the
+  // foul lines (+-45); the contact point's tilt is scaled down to a
+  // shading term (was the main term at 0.85, timing capped at +-28).
+  const sprayT = clamp((err || 0) * 400, -45, 45);
+  const da = clamp(sprayT + 0.30 * tiltX, -52, 52);
   const base = grade === 'perfect' ? 46.5 : grade === 'good' ? 42 : 36;
   const off = Math.hypot(dx, dy);
   const eff = Math.cos(Math.asin(clamp(off / 0.34, 0, 1))); // 1 at centre -> 0 at the patch edge
@@ -1081,7 +1087,8 @@ function hitParams(grade, err, dx, dy) {
    that distance, so even a max-class fly crosses INSIDE the sheet
    instead of sailing over the top (the fixed 26-39m sheets of v8/v9 let
    high flies pass 15-25m over the mid-distance gates). */
-const GATE_FILL_OP = 0.16; // idle opacity of the gate sheet (flash adds on top)
+const GATE_FILL_OP = 0.16; // the gate sheet's opacity — CONSTANT (v20: the pass flash never touches the sheet, it rides on the trim)
+const FLASH_WHITE = new THREE.Color(0xffffff); // trim flash lerp target
 /* The eleven gates (v10 DOPAMINE rebalance, golf-style): the old set
    topped out at x10 — the new set mixes in x20 / x50 / x100 and a +100.
    Every kind carries the radial BAND it may be dealt into: small stuff
@@ -1149,8 +1156,9 @@ function gateMinHeight(r) {
 const GATE_COLS = [0xff7043, 0x42a5f5, 0xffca28, 0xab47bc, 0x26c6da, 0xef5350, 0x66bb6a, 0xff7043, 0x42a5f5, 0xffca28, 0xab47bc];
 function buildGateMesh(d, i) {
   const grp = new THREE.Group();
-  // ONE translucent sheet filling the whole rectangle (the pass flash
-  // rides on this same material), traced by a thin trim outline.
+  // ONE translucent sheet filling the whole rectangle (its opacity is
+  // constant — the pass flash rides on the trim), traced by a thin trim
+  // outline.
   const curtainMat = new THREE.MeshBasicMaterial({ color: GATE_COLS[i % GATE_COLS.length], transparent: true, opacity: GATE_FILL_OP, side: THREE.DoubleSide, depthWrite: false });
   const curtain = new THREE.Mesh(new THREE.PlaneGeometry(2 * d.hw, d.h), curtainMat);
   curtain.position.set(0, d.h / 2, 0);
@@ -1195,7 +1203,7 @@ function buildGateMesh(d, i) {
   grp.add(labelPlane);
   grp.position.set(d.x, 0, d.z);
   grp.lookAt(0, 0, 0); // face home plate
-  return { grp, curtainMat };
+  return { grp, curtainMat, trimMat };
 }
 function disposeGate(g) {
   scene.remove(g.grp);
@@ -1236,7 +1244,7 @@ function layoutGates() {
     // plane basis: n = unit vector from the gate toward home, t = tangent
     const r = Math.hypot(d.x, d.z) || 1;
     const nx = -d.x / r, nz = -d.z / r;
-    gates.push({ ...d, grp: built.grp, curtainMat: built.curtainMat, flashT: 0, bit: 1 << i, nx, nz, tx: -nz, tz: nx });
+    gates.push({ ...d, grp: built.grp, curtainMat: built.curtainMat, trimMat: built.trimMat, trimCol: new THREE.Color(GATE_COLS[i % GATE_COLS.length]), flashT: 0, flashDur: 0.4, bit: 1 << i, nx, nz, tx: -nz, tz: nx });
   });
 }
 // (the initial layout is dealt by layoutGates() in the boot block;
@@ -1343,7 +1351,7 @@ function applyGate(b, gt) {
   }
   G.totalW += addW;
   if (G.totalW > G.abPeak) { G.abPeak = G.totalW; if (G.abPeak > G.peak) G.peak = G.abPeak; }
-  gt.flashT = gt.n >= 50 ? 0.7 : 0.4; // jackpot gates flash longer
+  gt.flashT = gt.flashDur = gt.n >= 50 ? 0.7 : 0.4; // jackpot gates flash longer (trim only — the sheet stays translucent)
   sfx.pop();
   updateHud(addW);
 }
@@ -2342,7 +2350,17 @@ function animate() {
     }
     syncBalls();
     for (const gt of gates) {
-      if (gt.flashT > 0) { gt.flashT -= dt; gt.curtainMat.opacity = GATE_FILL_OP + Math.max(0, gt.flashT) * 1.8; }
+      // v20: the pass flash rides on the thin trim only (opacity up +
+      // colour toward white). The sheet keeps GATE_FILL_OP at all times,
+      // so balls and the field stay visible through the gate even while
+      // balls are multiplying through it.
+      if (gt.flashT > 0) {
+        gt.flashT -= dt;
+        const k = clamp(Math.max(0, gt.flashT) / (gt.flashDur || 0.4), 0, 1);
+        gt.trimMat.opacity = 0.85 + 0.15 * k;
+        gt.trimMat.color.copy(gt.trimCol).lerp(FLASH_WHITE, 0.6 * k);
+        if (gt.flashT <= 0) { gt.trimMat.opacity = 0.85; gt.trimMat.color.copy(gt.trimCol); }
+      }
     }
     G.snapT += dt;
     if (G.snapT > 0.8) { G.snapT = 0; takeSnapshot(); }
